@@ -15,6 +15,7 @@ import android.widget.CompoundButton
 import android.widget.SeekBar
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.adapters.SeekBarBindingAdapter
@@ -86,7 +87,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             requestAgeSignal(this)
             if (!overlayViewManager.canDrawOverlays()) {
                 overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name)
-            } else if (userSettings.isBatteryBarEnabled()) {
+            } else if (userSettings.isBatteryBarEnabled() && !isNotificationPermissionDenied()) {
                 requestNotificationPermissionIfNeeded()
             }
         }
@@ -115,6 +116,11 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             requestNotificationPermissionIfNeeded()
         }
     }
+
+    // After a denial, ask again only when the user turns the bar on, not at every launch.
+    private fun isNotificationPermissionDenied(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
