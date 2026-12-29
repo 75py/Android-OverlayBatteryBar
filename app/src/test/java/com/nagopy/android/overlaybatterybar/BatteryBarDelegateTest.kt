@@ -6,8 +6,7 @@ import android.content.Intent
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
-import android.view.View
-import com.nagopy.android.overlayviewmanager.OverlayView
+import com.nagopy.android.overlayviewmanager.OverlayState
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.hamcrest.CoreMatchers.`is`
 import org.hamcrest.MatcherAssert.assertThat
@@ -20,6 +19,7 @@ import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 class BatteryBarDelegateTest {
@@ -32,27 +32,18 @@ class BatteryBarDelegateTest {
     @Mock
     lateinit var batteryManager: BatteryManager
     @Mock
-    lateinit var overlayViewManager: OverlayViewManager
-    @Mock
     lateinit var displaySize: DisplaySize
     @Mock
     lateinit var userSettings: UserSettings
-    @Mock
-    lateinit var overlayView: OverlayView<View>
 
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
         context = spy(RuntimeEnvironment.application)
         doNothing().`when`(context).unregisterReceiver(any(BroadcastReceiver::class.java))
-        `when`(overlayViewManager.newOverlayView(any(View::class.java))).thenReturn(overlayView)
+        ShadowSettings.setCanDrawOverlays(true)
 
-        batteryBarDelegate = BatteryBarDelegate(context, powerManager, batteryManager, overlayViewManager, displaySize, userSettings)
-
-        reset(powerManager)
-        reset(overlayViewManager)
-        reset(userSettings)
-        reset(overlayView)
+        batteryBarDelegate = BatteryBarDelegate(context, powerManager, batteryManager, OverlayViewManager.getInstance(), displaySize, userSettings)
     }
 
     @Config(sdk = [(Build.VERSION_CODES.N)])
@@ -77,8 +68,23 @@ class BatteryBarDelegateTest {
                 .registerReceiver(batteryBarDelegate.receiver, batteryBarDelegate.intentFilter)
 
         assertThat(batteryBarDelegate.isStarted, `is`(true))
-        verify(batteryBarDelegate.barView, times(1)).setHeight(10)
-        verify(batteryBarDelegate.barView, times(1)).show()
+        assertThat(batteryBarDelegate.barView.spec.height, `is`(10))
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
+    }
+
+    @Test
+    fun start_withoutOverlayPermission() {
+        ShadowSettings.setCanDrawOverlays(false)
+        `when`(userSettings.getBatteryBarWidth()).thenReturn(10)
+
+        batteryBarDelegate.start()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.CONFIGURED))
+
+        // The service restarts the bar after the permission is granted
+        ShadowSettings.setCanDrawOverlays(true)
+        batteryBarDelegate.stop()
+        batteryBarDelegate.start()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
     }
 
     @Test
@@ -90,31 +96,33 @@ class BatteryBarDelegateTest {
 
         verify(context, never())
                 .registerReceiver(batteryBarDelegate.receiver, batteryBarDelegate.intentFilter)
-        verify(batteryBarDelegate.barView, never()).setHeight(10)
-        verify(batteryBarDelegate.barView, never()).show()
+        assertThat(batteryBarDelegate.barView.spec.height, `is`(6))
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.CONFIGURED))
         assertThat(batteryBarDelegate.isStarted, `is`(true))
     }
 
     @Test
     fun stop() {
+        batteryBarDelegate.barView.show()
         batteryBarDelegate.isStarted = true
 
         batteryBarDelegate.stop()
 
         verify(context, times(1))
                 .unregisterReceiver(batteryBarDelegate.receiver)
-        verify(batteryBarDelegate.barView, times(1)).hide()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.CONFIGURED))
         assertThat(batteryBarDelegate.isStarted, `is`(false))
     }
 
     @Test
     fun stop_alreadyStopped() {
+        batteryBarDelegate.barView.show()
         batteryBarDelegate.isStarted = false
 
         batteryBarDelegate.stop()
 
         verify(context, never()).unregisterReceiver(batteryBarDelegate.receiver)
-        verify(batteryBarDelegate.barView, never()).hide()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
         assertThat(batteryBarDelegate.isStarted, `is`(false))
     }
 
@@ -197,10 +205,8 @@ class BatteryBarDelegateTest {
 
         batteryBarDelegate.updateBatteryLevel()
 
-        verify(overlayView, times(1)).setWidth(1000)
-        verify(overlayView, times(1)).allowViewToExtendOutsideScreen(true)
-        verify(userSettings, times(2)).showOnStatusBar()
-        verify(overlayView, times(1)).update()
+        assertThat(batteryBarDelegate.barView.spec.width, `is`(1000))
+        assertThat(batteryBarDelegate.barView.spec.allowOutsideBounds, `is`(true))
     }
 
     @Config(sdk = [(Build.VERSION_CODES.O)])
@@ -219,10 +225,8 @@ class BatteryBarDelegateTest {
 
         batteryBarDelegate.updateBatteryLevel()
 
-        verify(overlayView, times(1)).setWidth(800)
-        verify(overlayView, times(1)).allowViewToExtendOutsideScreen(false)
-        verify(userSettings, times(2)).showOnStatusBar()
-        verify(overlayView, times(1)).update()
+        assertThat(batteryBarDelegate.barView.spec.width, `is`(800))
+        assertThat(batteryBarDelegate.barView.spec.allowOutsideBounds, `is`(false))
     }
 
     @Config(sdk = [(Build.VERSION_CODES.N_MR1)])
@@ -240,10 +244,24 @@ class BatteryBarDelegateTest {
 
         batteryBarDelegate.updateBatteryLevel()
 
-        verify(overlayView, times(1)).setWidth(500)
-        verify(overlayView, times(1)).allowViewToExtendOutsideScreen(true)
-        verify(userSettings, times(2)).showOnStatusBar()
-        verify(overlayView, times(1)).update()
+        assertThat(batteryBarDelegate.barView.spec.width, `is`(500))
+        assertThat(batteryBarDelegate.barView.spec.allowOutsideBounds, `is`(true))
+    }
+
+    @Test
+    fun updateBatteryLevel_unknownBatteryLevel() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000,
+            roundedCornerRadius = 0,
+            cutoutWidth = 0,
+            isCutoutLeft = false
+        ))
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(80)
+        `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(-1)
+
+        batteryBarDelegate.updateBatteryLevel()
+
+        assertThat(batteryBarDelegate.barView.spec.width, `is`(0))
     }
 
 }

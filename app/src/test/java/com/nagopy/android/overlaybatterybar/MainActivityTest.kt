@@ -30,9 +30,6 @@ class MainActivityTest {
     lateinit var mainActivityController: ActivityController<MainActivity>
 
     @Mock
-    lateinit var overlayViewManager: OverlayViewManager
-
-    @Mock
     lateinit var userSettings: UserSettings
 
     @Mock
@@ -46,7 +43,7 @@ class MainActivityTest {
         MockitoAnnotations.initMocks(this)
         app = RuntimeEnvironment.application.asApp()
         app.di = DI {
-            bind<OverlayViewManager>() with singleton { overlayViewManager }
+            bind<OverlayViewManager>() with singleton { OverlayViewManager.getInstance() }
             bind<UserSettings>() with singleton { userSettings }
             bind<MainService.Handler>() with singleton { serviceHandler }
         }

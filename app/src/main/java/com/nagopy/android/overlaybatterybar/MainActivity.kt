@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         binding.root.applySystemBarPadding()
         // Keep the white battery bar visible while its settings are changed
         applyStatusBarBackground(R.color.colorPrimaryDark)
-        binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
+        binding.canDrawOverlays = canDrawOverlays()
         binding.onProgressChanged = this
         binding.isBatteryBarEnabled = userSettings.isBatteryBarEnabled()
         binding.batteryBarWidth = userSettings.getBatteryBarWidth()
@@ -84,8 +84,8 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
         if (savedInstanceState == null) {
             requestAgeSignal(this)
-            if (!overlayViewManager.canDrawOverlays()) {
-                overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name)
+            if (!canDrawOverlays()) {
+                OverlayPermissionDialogFragment.show(supportFragmentManager)
             } else if (userSettings.isBatteryBarEnabled()) {
                 requestNotificationPermissionIfNeeded()
             }
@@ -94,13 +94,15 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
     override fun onResume() {
         super.onResume()
-        Timber.d("canDrawOverlays:%s", overlayViewManager.canDrawOverlays())
-        binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
+        Timber.d("canDrawOverlays:%s", canDrawOverlays())
+        binding.canDrawOverlays = canDrawOverlays()
     }
+
+    private fun canDrawOverlays() = overlayViewManager.overlayPermission().isGranted(this)
 
     fun onClick(view: View) {
         when (view.id) {
-            R.id.button_request_overlay_permisson -> overlayViewManager.requestOverlayPermission()
+            R.id.button_request_overlay_permisson -> openOverlayPermissionSettings()
             R.id.switch_battery_bar -> switchBatteryBar((view as CompoundButton).isChecked)
             R.id.checkbox_show_on_status_bar -> switchShowOnStatusBar((view as CompoundButton).isChecked)
         }
