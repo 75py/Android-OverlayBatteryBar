@@ -52,6 +52,8 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_main)
         binding.root.applySystemBarPadding()
+        // Keep the white battery bar visible while its settings are changed
+        applyStatusBarBackground(R.color.colorPrimaryDark)
         binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
         binding.onProgressChanged = this
         binding.isBatteryBarEnabled = userSettings.isBatteryBarEnabled()
@@ -81,6 +83,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         serviceHandler.startService()
 
         if (savedInstanceState == null) {
+            requestAgeSignal(this)
             if (!overlayViewManager.canDrawOverlays()) {
                 overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name)
             } else if (userSettings.isBatteryBarEnabled()) {
