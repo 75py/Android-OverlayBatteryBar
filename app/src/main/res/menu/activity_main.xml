@@ -8,6 +8,9 @@
         app:showAsAction="withText|ifRoom">
         <menu>
             <item
+                android:id="@+id/menu_privacy_policy"
+                android:title="@string/privacy_policy" />
+            <item
                 android:id="@+id/menu_license"
                 android:title="@string/action_license" />
         </menu>

@@ -19,7 +19,7 @@
 
 1.  Install and launch the app.
 2.  Grant the "Display over other apps" permission.
-3.  Enable the battery bar using the toggle switch.
+3.  Enable the battery bar using the toggle switch. On Android 13 and above, allow notifications when asked.
 4.  Customize the battery bar width using the seek bar.
 5.  Toggle the "Show on the status bar" option if desired.
 6.  Set the battery charge limit using the number picker.
