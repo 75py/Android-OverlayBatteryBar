@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks that the battery bar comes back by itself after the device restarts, on a running emulator.
 
-A restart ends the tests in acceptance/, so this one runs outside of the device.
+A restart ends the tests in acceptance/, so this one runs outside of the device. Run it after them:
+they set the dark wallpaper that makes the white bar visible.
 """
 import os
 import pathlib

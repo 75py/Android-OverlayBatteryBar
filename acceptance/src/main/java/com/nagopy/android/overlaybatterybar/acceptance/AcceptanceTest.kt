@@ -1,5 +1,6 @@
 package com.nagopy.android.overlaybatterybar.acceptance
 
+import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -16,6 +17,7 @@ import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
@@ -303,17 +305,27 @@ class AcceptanceTest {
         return File(dir, "${testName.methodName}-$name")
     }
 
-    private companion object {
-        const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
-        const val APP = "com.nagopy.android.overlaybatterybar"
-        const val SETTINGS = "com.android.settings"
-        const val PERMISSIONS = "com.google.android.permissioncontroller"
-        const val TOP_ROWS = 200
-        const val MIN_WIDTH = 100
-        const val BRIGHT = 200
-        const val SETTLE = 1_500L
-        const val SHORT = 3_000L
-        const val TIMEOUT = 20_000L
-        const val POLL = 500L
+    companion object {
+        /** The white bar would not show on the bright wallpaper. scripts/restart-test.py needs it too. */
+        @BeforeClass
+        @JvmStatic
+        fun useADarkWallpaper() {
+            val dark = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+            dark.eraseColor(Color.BLACK)
+            WallpaperManager.getInstance(InstrumentationRegistry.getInstrumentation().context).setBitmap(dark)
+            Thread.sleep(SHORT) // Android changes its colors to match.
+        }
+
+        private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        private const val APP = "com.nagopy.android.overlaybatterybar"
+        private const val SETTINGS = "com.android.settings"
+        private const val PERMISSIONS = "com.google.android.permissioncontroller"
+        private const val TOP_ROWS = 200
+        private const val MIN_WIDTH = 100
+        private const val BRIGHT = 200
+        private const val SETTLE = 1_500L
+        private const val SHORT = 3_000L
+        private const val TIMEOUT = 20_000L
+        private const val POLL = 500L
     }
 }
