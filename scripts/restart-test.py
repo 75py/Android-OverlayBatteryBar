@@ -45,9 +45,16 @@ def wait(what, condition, seconds=60):
 
 def screencap(*options):
     """The display in use: a foldable has two."""
-    displays = re.findall(r'DisplayDeviceInfo\{.*?uniqueId="local:(\d+)".*?, state (\w+)', shell("dumpsys display"))
-    display = next((name for name, state in displays if state == "ON"), None)
-    if display is None:
+    for _ in range(5):
+        displays = re.findall(r'DisplayDeviceInfo\{.*?uniqueId="local:(\d+)".*?, state (\w+)', shell("dumpsys display"))
+        display = next((name for name, state in displays if state == "ON"), None)
+        if display:
+            break
+        # Nobody touched the screen for a while, such as during a slow installation.
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        time.sleep(2)
+    else:
         raise AssertionError(f"No display is on: {displays}")
     return adb("exec-out", "screencap", "-d", display, *options)
 
