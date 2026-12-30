@@ -1,5 +1,6 @@
 package com.nagopy.android.overlaybatterybar
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.graphics.Color
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -26,10 +28,12 @@ class BatteryBarDelegate(
     val userSettings: UserSettings
 ) {
 
+    // The horizontal position is measured from the physical left edge, also in right-to-left languages
+    @SuppressLint("RtlHardcoded")
     val barView = overlayViewManager.newOverlayView(View(context).apply {
         setBackgroundColor(Color.WHITE)
         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-    }, OverlaySpec(height = 6, allowOutsideBounds = true, alpha = 0.8f))
+    }, OverlaySpec(height = 6, gravity = Gravity.TOP or Gravity.LEFT, allowOutsideBounds = true, alpha = 0.8f))
 
     val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -55,9 +59,10 @@ class BatteryBarDelegate(
         if (isStarted) {
             Timber.d("stop")
             context.unregisterReceiver(receiver)
-            barView.hide().logFailure("hide")
         }
         isStarted = false
+        // This does nothing when the bar is not shown. It retries when an earlier removal failed.
+        barView.hide().logFailure("hide")
     }
 
     fun isEnabled(): Boolean = userSettings.isBatteryBarEnabled()

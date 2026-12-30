@@ -6,8 +6,12 @@ import android.content.Intent
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import com.nagopy.android.overlayviewmanager.OverlayState
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
+import com.nagopy.android.overlayviewmanager.internal.OverlayWindowManager
 import org.hamcrest.CoreMatchers.`is`
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Before
@@ -116,14 +120,44 @@ class BatteryBarDelegateTest {
 
     @Test
     fun stop_alreadyStopped() {
-        batteryBarDelegate.barView.show()
         batteryBarDelegate.isStarted = false
 
         batteryBarDelegate.stop()
 
         verify(context, never()).unregisterReceiver(batteryBarDelegate.receiver)
-        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.CONFIGURED))
         assertThat(batteryBarDelegate.isStarted, `is`(false))
+    }
+
+    @Test
+    fun stop_retriesAfterFailedRemoval() {
+        var failHide = true
+        OverlayWindowManager.setApplicationInstance(object : OverlayWindowManager() {
+            override fun show(view: View, params: WindowManager.LayoutParams) = Unit
+            override fun update(view: View, params: WindowManager.LayoutParams) = Unit
+            override fun hide(view: View) {
+                if (failHide) throw IllegalStateException("hide")
+            }
+        })
+        batteryBarDelegate = BatteryBarDelegate(context, powerManager, batteryManager, OverlayViewManager.getInstance(), displaySize, userSettings)
+        batteryBarDelegate.start()
+
+        batteryBarDelegate.stop()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
+
+        failHide = false
+        batteryBarDelegate.stop()
+        assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.CONFIGURED))
+        verify(context, times(1)).unregisterReceiver(batteryBarDelegate.receiver)
+    }
+
+    @Config(qualifiers = "ar-ldrtl")
+    @Test
+    fun start_keepsLeftOriginInRtl() {
+        batteryBarDelegate.start()
+
+        val params = batteryBarDelegate.barView.view.layoutParams as WindowManager.LayoutParams
+        assertThat(params.gravity, `is`(Gravity.TOP or Gravity.LEFT))
     }
 
     @Test

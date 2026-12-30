@@ -135,6 +135,34 @@ class MainActivityTest {
         )
     }
 
+    @Test
+    fun resume_afterGrantingOverlayPermission_restartsTheBarOnce() {
+        ShadowSettings.setCanDrawOverlays(false)
+        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
+        clearInvocations(serviceHandler)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        verify(serviceHandler, times(1)).startService()
+
+        ShadowSettings.setCanDrawOverlays(true)
+        mainActivityController.pause().resume()
+        verify(serviceHandler, times(2)).startService()
+
+        mainActivityController.pause().resume()
+        verify(serviceHandler, times(2)).startService()
+    }
+
+    @Test
+    fun resume_afterGrantingOverlayPermission_doesNothingWhenTheBarIsOff() {
+        ShadowSettings.setCanDrawOverlays(false)
+        clearInvocations(serviceHandler)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+
+        ShadowSettings.setCanDrawOverlays(true)
+        mainActivityController.pause().resume()
+
+        verify(serviceHandler, times(1)).startService()
+    }
+
     private fun launchWithBarOn() {
         ShadowSettings.setCanDrawOverlays(true)
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)

@@ -95,8 +95,13 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
     override fun onResume() {
         super.onResume()
-        Timber.d("canDrawOverlays:%s", canDrawOverlays())
-        binding.canDrawOverlays = canDrawOverlays()
+        val canDrawOverlays = canDrawOverlays()
+        Timber.d("canDrawOverlays:%s", canDrawOverlays)
+        if (canDrawOverlays && !binding.canDrawOverlays && userSettings.isBatteryBarEnabled()) {
+            // The permission was granted while the settings screen was open, so show the bar now
+            serviceHandler.startService()
+        }
+        binding.canDrawOverlays = canDrawOverlays
     }
 
     private fun canDrawOverlays() = overlayViewManager.overlayPermission().isGranted(this)
