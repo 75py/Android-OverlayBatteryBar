@@ -72,16 +72,10 @@ def bar_is_half():
     row = raw[len(raw) - width * height * 4:][2 * width * 4:][: width * 4]
     longest = current = 0
     for x in range(width):
-        current = current + 1 if min(row[x * 4: x * 4 + 3]) > 190 else 0
+        current = current + 1 if min(row[x * 4: x * 4 + 3]) > 200 else 0
         longest = max(longest, current)
     print(f"{longest} of {width} pixels")
     return 0.35 <= longest / width <= 0.51
-
-
-def show_dark_app():
-    # White on white would not show.
-    shell("cmd uimode night yes")
-    shell("am start -W -a android.settings.SETTINGS --activity-clear-task")
 
 
 def test():
@@ -92,7 +86,7 @@ def test():
     shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
     shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
     tap("Start Battery Bar")
-    show_dark_app()
+    shell("input keyevent KEYCODE_HOME")
     wait("the bar before the restart", bar_is_half)
     screenshot("before")
 
@@ -109,7 +103,7 @@ def test():
 
     wait("the restart", restarted, 240)
     shell("wm dismiss-keyguard")
-    show_dark_app()
+    shell("input keyevent KEYCODE_HOME")
     # Nobody opened the app after the restart.
     wait("the bar after the restart", bar_is_half, 120)
     screenshot("after")

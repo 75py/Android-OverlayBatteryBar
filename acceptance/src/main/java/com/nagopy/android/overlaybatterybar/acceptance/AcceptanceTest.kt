@@ -3,7 +3,6 @@ package com.nagopy.android.overlaybatterybar.acceptance
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -64,7 +63,6 @@ class AcceptanceTest {
     @After
     fun cleanUp() {
         device.executeShellCommand("cmd statusbar collapse")
-        device.executeShellCommand("cmd uimode night no")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -83,7 +81,7 @@ class AcceptanceTest {
             if (!device.hasObject(By.pkg(APP))) device.pressBack()
             device.waitForIdle()
         }
-        val allowed = find(button("\"display over other apps\" is Allowed"))
+        val allowed = find(button("display over other apps is Allowed"))
         assertTrue("The button is still enabled", !allowed.isEnabled)
         screenshot("allowed")
     }
@@ -98,14 +96,10 @@ class AcceptanceTest {
         assertHalfWidth(waitForBar { true })
         screenshot("bar")
 
-        // White on white would not show, so the other app is a dark one.
-        device.executeShellCommand("cmd uimode night yes")
-        instrumentation.context.startActivity(
-            Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-        )
-        find(By.pkg(SETTINGS).scrollable(true))
+        device.pressHome()
+        find(By.pkg(device.launcherPackageName).text("Phone"))
         assertHalfWidth(waitForBar { true })
-        screenshot("over-another-app")
+        screenshot("over-the-home-screen")
 
         device.executeShellCommand("cmd statusbar expand-notifications")
         find(By.text("Overlay Battery Bar is running"))
@@ -137,7 +131,7 @@ class AcceptanceTest {
         // 50% of the battery with a limit of 50% is a full bar.
         tap(By.pkg(APP).clazz("android.widget.EditText"))
         device.executeShellCommand("input text 50")
-        device.executeShellCommand("input keyevent KEYCODE_ENTER")
+        device.executeShellCommand("input keyevent KEYCODE_TAB")
         waitForBar { abs(it.width - 2 * before.width) <= 4 }
         screenshot("limit-50")
 
@@ -183,7 +177,7 @@ class AcceptanceTest {
         tap(button("Start Battery Bar"))
     }
 
-    /** What is really drawn: nearly white rows at the top, where the app and the status bar are dark. */
+    /** What is really drawn: nearly white rows at the top, where the app and the wallpaper are darker. */
     private data class Bar(val top: Int, val width: Int, val thickness: Int, val screenWidth: Int, val screenHeight: Int) {
         /** The bar leaves out rounded corners and cutouts, so half is a little less than 50%. */
         fun isHalfWidth() = width in screenWidth * 35 / 100..screenWidth * 51 / 100
@@ -308,7 +302,7 @@ class AcceptanceTest {
         const val PERMISSIONS = "com.google.android.permissioncontroller"
         const val TOP_ROWS = 200
         const val MIN_WIDTH = 100
-        const val BRIGHT = 190
+        const val BRIGHT = 200
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
