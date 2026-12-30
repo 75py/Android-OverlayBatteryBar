@@ -60,7 +60,7 @@ class AcceptanceTest {
         device.executeShellCommand("pm clear $APP")
         device.executeShellCommand("am force-stop $APP")
         device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW default")
-        device.pressHome()
+        goHome()
     }
 
     @After
@@ -219,6 +219,12 @@ class AcceptanceTest {
         openMenu("Privacy policy")
         assertOpensAddress(PRIVACY_POLICY)
         screenshot("privacy-policy")
+    }
+
+    /** The home key works a little later and could then close the app that a test has just opened. */
+    private fun goHome() {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
     /** Android ignores a tap while the dialog is still opening, so a person taps again. */
