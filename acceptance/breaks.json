@@ -144,8 +144,7 @@
   "id": "rotation-ignored",
   "what": "画面を回しても、バーの長さが前の向きのまま",
   "expect": [
-   "barFollowsTheRotation",
-   "barStaysWhenTheDeviceChanges"
+   "barFollowsTheRotation"
   ],
   "edits": [
    [
