@@ -379,7 +379,7 @@ class AcceptanceTest {
         }
         assertFalse("The emulator did not $command: $answer", "KO" in answer)
         val end = System.currentTimeMillis() + TIMEOUT
-        while (!expected(device.displaySizeDp.x)) {
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
             assertTrue(
                 "The display did not change after $command: ${device.displaySizeDp}, " +
                     device.executeShellCommand("cmd device_state state"),
@@ -415,6 +415,8 @@ class AcceptanceTest {
     }
 
     private fun screenshot(step: String) {
+        // The same status bar each time, so that the screenshots of two runs can be compared.
+        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         val file = output("%02d-%s.png".format(++shots, step))
@@ -452,6 +454,13 @@ class AcceptanceTest {
         private const val TIMEOUT = 20_000L
         private const val INNER_WIDTH_DP = 600
         private const val CONSOLE_PORT = 5554
+        private val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 1200",
+            "network -e wifi show -e level 4 -e mobile hide",
+            "battery -e level 100 -e plugged false",
+            "notifications -e visible false",
+        )
         private const val POLL = 500L
     }
 }

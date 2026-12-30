@@ -43,11 +43,33 @@ def wait(what, condition, seconds=60):
     raise AssertionError(f"Did not happen in {seconds} s: {what}")
 
 
+def screencap(*options):
+    """The display in use: a foldable has two."""
+    displays = re.findall(r'DisplayDeviceInfo\{.*?uniqueId="local:(\d+)".*?, state (\w+)', shell("dumpsys display"))
+    display = next((name for name, state in displays if state == "ON"), None)
+    if display is None:
+        raise AssertionError(f"No display is on: {displays}")
+    return adb("exec-out", "screencap", "-d", display, *options)
+
+
+def fix_status_bar():
+    """The same status bar each time, so that the screenshots of two runs can be compared."""
+    for demo in (
+        "enter",
+        "clock -e hhmm 1200",
+        "network -e wifi show -e level 4 -e mobile hide",
+        "battery -e level 100 -e plugged false",
+        "notifications -e visible false",
+    ):
+        adb("shell", f"am broadcast -a com.android.systemui.demo -e command {demo}")
+
+
 def screenshot(step):
     global shots
     shots += 1
+    fix_status_bar()
     time.sleep(2)
-    picture = adb("exec-out", "screencap", "-p")
+    picture = screencap("-p")
     if not picture:
         raise AssertionError(f"Empty screenshot: {step}")
     (output / f"{NAME}-{shots:02d}-{step}.png").write_bytes(picture)
@@ -69,7 +91,7 @@ def tap(text):
 
 def bar_share():
     """How much of the third row of the screen is nearly white."""
-    raw = adb("exec-out", "screencap")
+    raw = screencap()
     width, height = struct.unpack("<II", raw[:8])
     row = raw[len(raw) - width * height * 4:][2 * width * 4:][: width * 4]
     longest = current = 0
