@@ -4,6 +4,8 @@
     <string name="msg_running_text">Tap to disable "Overlay Battery Bar".</string>
     <string name="request_overlay_permisson">Allow "display over other apps"</string>
     <string name="overlay_permission_is_allowed">"display over other apps" is Allowed</string>
+    <string name="overlay_permission_rationale">%s needs \"display over other apps\" permission.</string>
+    <string name="grant_overlay_permission">Grant permission</string>
     <string name="switch_battery_bar_on">Stop Battery Bar</string>
     <string name="switch_battery_bar_off">Start Battery Bar</string>
     <string name="show_on_status_bar">Show on the status bar</string>

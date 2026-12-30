@@ -21,6 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -28,9 +29,6 @@ class MainActivityTest {
     lateinit var app: App
 
     lateinit var mainActivityController: ActivityController<MainActivity>
-
-    @Mock
-    lateinit var overlayViewManager: OverlayViewManager
 
     @Mock
     lateinit var userSettings: UserSettings
@@ -46,7 +44,7 @@ class MainActivityTest {
         MockitoAnnotations.initMocks(this)
         app = RuntimeEnvironment.application.asApp()
         app.di = DI {
-            bind<OverlayViewManager>() with singleton { overlayViewManager }
+            bind<OverlayViewManager>() with singleton { OverlayViewManager.getInstance() }
             bind<UserSettings>() with singleton { userSettings }
             bind<MainService.Handler>() with singleton { serviceHandler }
         }
@@ -137,8 +135,36 @@ class MainActivityTest {
         )
     }
 
+    @Test
+    fun resume_afterGrantingOverlayPermission_restartsTheBarOnce() {
+        ShadowSettings.setCanDrawOverlays(false)
+        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
+        clearInvocations(serviceHandler)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        verify(serviceHandler, times(1)).startService()
+
+        ShadowSettings.setCanDrawOverlays(true)
+        mainActivityController.pause().resume()
+        verify(serviceHandler, times(2)).startService()
+
+        mainActivityController.pause().resume()
+        verify(serviceHandler, times(2)).startService()
+    }
+
+    @Test
+    fun resume_afterGrantingOverlayPermission_doesNothingWhenTheBarIsOff() {
+        ShadowSettings.setCanDrawOverlays(false)
+        clearInvocations(serviceHandler)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+
+        ShadowSettings.setCanDrawOverlays(true)
+        mainActivityController.pause().resume()
+
+        verify(serviceHandler, times(1)).startService()
+    }
+
     private fun launchWithBarOn() {
-        `when`(overlayViewManager.canDrawOverlays()).thenReturn(true)
+        ShadowSettings.setCanDrawOverlays(true)
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
         mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
     }

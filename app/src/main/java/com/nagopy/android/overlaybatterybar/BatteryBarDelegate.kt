@@ -9,14 +9,16 @@ import android.graphics.Color
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import com.nagopy.android.overlayviewmanager.OverlayResult
+import com.nagopy.android.overlayviewmanager.OverlaySpec
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import timber.log.Timber
 import kotlin.math.max
 
-@SuppressLint("ALLOW_VIEW_TO_EXTEND_OUTSIDE_SCREEN")
 class BatteryBarDelegate(
     val context: Context,
     val powerManager: PowerManager,
@@ -26,14 +28,12 @@ class BatteryBarDelegate(
     val userSettings: UserSettings
 ) {
 
+    // The horizontal position is measured from the physical left edge, also in right-to-left languages
+    @SuppressLint("RtlHardcoded")
     val barView = overlayViewManager.newOverlayView(View(context).apply {
         setBackgroundColor(Color.WHITE)
         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-    }).apply {
-        setHeight(6)
-        allowViewToExtendOutsideScreen(true)
-        setAlpha(0.8f)
-    }
+    }, OverlaySpec(height = 6, gravity = Gravity.TOP or Gravity.LEFT, allowOutsideBounds = true, alpha = 0.8f))
 
     val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -48,9 +48,8 @@ class BatteryBarDelegate(
         if (!isStarted) {
             Timber.d("start")
             context.registerReceiver(receiver, intentFilter)
-            barView.apply {
-                setHeight(userSettings.getBatteryBarWidth())
-            }.show()
+            barView.update(barView.spec.copy(height = userSettings.getBatteryBarWidth())).logFailure("update")
+            barView.show().logFailure("show")
         }
         isStarted = true
     }
@@ -60,9 +59,10 @@ class BatteryBarDelegate(
         if (isStarted) {
             Timber.d("stop")
             context.unregisterReceiver(receiver)
-            barView.hide()
         }
         isStarted = false
+        // This does nothing when the bar is not shown. It retries when an earlier removal failed.
+        barView.hide().logFailure("hide")
     }
 
     fun isEnabled(): Boolean = userSettings.isBatteryBarEnabled()
@@ -79,7 +79,7 @@ class BatteryBarDelegate(
         var maxBarWidth = calcResult.displayWidth
 
         if (userSettings.showOnStatusBar()) {
-            // ステータスバーの上に表示する場合、allowViewToExtendOutsideScreen(true)になる
+            // ステータスバーの上に表示する場合、allowOutsideBounds = trueになる
             // このとき、角丸やノッチを考慮しない左上の座標が原点になるので、左右にノッチや角がある場合を考慮する必要がある
 
             if (calcResult.isCutoutLeft) {
@@ -130,17 +130,21 @@ class BatteryBarDelegate(
     fun updateBatteryLevel() {
         val bar = calculateBatteryBarPositionAndWidth()
 
-        barView.apply {
-            setX(bar.position)
-            setWidth(bar.width)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                allowViewToExtendOutsideScreen(userSettings.showOnStatusBar() && !powerManager.isPowerSaveMode)
-            } else {
-                allowViewToExtendOutsideScreen(userSettings.showOnStatusBar())
-            }
-        }
+        barView.update(
+            barView.spec.copy(
+                x = bar.position,
+                // A device that cannot report its battery level returns a negative value
+                width = max(bar.width, 0),
+                // The status bar covers the bar while power save mode gives it an opaque background
+                allowOutsideBounds = userSettings.showOnStatusBar() && !powerManager.isPowerSaveMode,
+            )
+        ).logFailure("update")
+    }
 
-        barView.update()
+    private fun OverlayResult.logFailure(operation: String) {
+        if (!isSuccess) {
+            Timber.w(cause, "Failed to %s the battery bar: %s", operation, failure)
+        }
     }
 
     fun getCurrentBatteryLevel(): Int {

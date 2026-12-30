@@ -15,7 +15,7 @@ import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.kodein.di.*
 import timber.log.Timber
 
-class App : Application(), DIAware {
+open class App : Application(), DIAware {
 
     override fun onCreate() {
         super.onCreate()
