@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Checks that the battery bar comes back by itself after the device restarts, on a running emulator.
+"""Checks that the battery bar follows the battery and comes back by itself after a restart.
 
-A restart ends the tests in acceptance/, so this one runs outside of the device. Run it after them:
+The battery of a running emulator can only be changed from outside of the device, and a restart ends
+the tests in acceptance/, so this one runs outside of them. Run it after them:
 they set the dark wallpaper that makes the white bar visible.
 """
 import os
@@ -15,7 +16,7 @@ import time
 import xml.etree.ElementTree as ET
 
 APP = "com.nagopy.android.overlaybatterybar"
-NAME = "barComesBackAfterARestart"
+NAME = "barFollowsTheBatteryAndComesBackAfterARestart"
 ADB = os.path.join(os.environ["ANDROID_HOME"], "platform-tools", "adb")
 root = pathlib.Path(__file__).resolve().parent.parent
 output = root / "acceptance/build/outputs/restart"
@@ -66,8 +67,8 @@ def tap(text):
     wait(f"{text} on the screen", look, 30)
 
 
-def bar_is_half():
-    """The battery is at 50%, so nearly half of the third row of the screen is nearly white."""
+def bar_share():
+    """How much of the third row of the screen is nearly white."""
     raw = adb("exec-out", "screencap")
     width, height = struct.unpack("<II", raw[:8])
     row = raw[len(raw) - width * height * 4:][2 * width * 4:][: width * 4]
@@ -76,7 +77,12 @@ def bar_is_half():
         current = current + 1 if min(row[x * 4: x * 4 + 3]) > 200 else 0
         longest = max(longest, current)
     print(f"{longest} of {width} pixels")
-    return 0.35 <= longest / width <= 0.51
+    return longest / width
+
+
+def bar_is_half():
+    """The battery is at 50%. The bar leaves out the rounded corners, so it is a little shorter."""
+    return 0.35 <= bar_share() <= 0.51
 
 
 def test():
@@ -89,7 +95,15 @@ def test():
     tap("Start Battery Bar")
     shell("input keyevent KEYCODE_HOME")
     wait("the bar before the restart", bar_is_half)
-    screenshot("before")
+    screenshot("battery-50")
+    adb("emu", "power", "capacity", "80")
+    wait("the bar at 80%", lambda: 0.56 <= bar_share() <= 0.81)
+    screenshot("battery-80")
+    adb("emu", "power", "capacity", "20")
+    wait("the bar at 20%", lambda: 0.1 <= bar_share() <= 0.21)
+    screenshot("battery-20")
+    adb("emu", "power", "capacity", "50")
+    wait("the bar at 50% again", bar_is_half)
 
     before = shell("cat /proc/sys/kernel/random/boot_id")
     adb("reboot")
@@ -107,7 +121,7 @@ def test():
     shell("input keyevent KEYCODE_HOME")
     # Nobody opened the app after the restart.
     wait("the bar after the restart", bar_is_half, 120)
-    screenshot("after")
+    screenshot("after-the-restart")
 
 
 shutil.rmtree(output, ignore_errors=True)

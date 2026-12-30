@@ -34,7 +34,8 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatteryb
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person does:
 the overlay permission, the bar over other
-apps, its length, thickness and position, the notification, rotation, a restart of the device, the links
+apps, its length at different battery levels, its thickness and position, the notification, battery saver,
+rotation, a restart of the device, Japanese, the links
 and the licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/Android-OverlayBatteryBar/tree/acceptance-results) branch.

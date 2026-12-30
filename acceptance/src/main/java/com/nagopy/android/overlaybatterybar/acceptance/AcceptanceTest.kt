@@ -14,6 +14,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -65,6 +66,9 @@ class AcceptanceTest {
     @After
     fun cleanUp() {
         device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("cmd power set-mode 0")
+        device.executeShellCommand("dumpsys battery reset")
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -95,12 +99,12 @@ class AcceptanceTest {
         assertNoBar()
         tap(button("Start Battery Bar"))
         answerNotificationDialog("Allow")
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("bar")
 
         device.pressHome()
         find(By.text("Phone"))
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("over-the-home-screen")
 
         device.executeShellCommand("cmd statusbar expand-notifications")
@@ -120,14 +124,14 @@ class AcceptanceTest {
         openApp()
         tap(button("Start Battery Bar"))
         answerNotificationDialog("Don.t allow")
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("bar")
     }
 
     @Test
     fun chargeLimitThicknessAndPositionCanBeChanged() {
         startBar()
-        val before = waitForBar { true }
+        val before = waitForHalfWidth()
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
@@ -144,12 +148,57 @@ class AcceptanceTest {
         tap(button("Show on the status bar"))
         waitForBar { it.top > 20 }
         screenshot("below-the-status-bar")
+
+        // The choices are still there after the app was closed.
+        device.executeShellCommand("am force-stop $APP")
+        openApp()
+        find(By.pkg(APP).clazz("android.widget.EditText").text("50"))
+        assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
+        waitForBar { it.top > 20 && it.thickness >= before.thickness + 10 && abs(it.width - it.screenWidth) <= 4 }
+        screenshot("after-a-new-start")
+    }
+
+    /** Then the status bar has an opaque background that would hide the bar. */
+    @Test
+    fun barMovesBelowTheStatusBarInBatterySaver() {
+        startBar()
+        waitForBar { it.top == 0 }
+        device.executeShellCommand("dumpsys battery unplug")
+        device.executeShellCommand("cmd power set-mode 1")
+        waitForBar { it.top > 20 && it.isHalfWidth() }
+        screenshot("battery-saver")
+        device.executeShellCommand("cmd power set-mode 0")
+        waitForBar { it.top == 0 }
+        screenshot("battery-saver-off")
+    }
+
+    @Test
+    fun notificationOpensTheApp() {
+        startBar()
+        waitForHalfWidth()
+        device.pressHome()
+        device.executeShellCommand("cmd statusbar expand-notifications")
+        tap(By.text("Overlay Battery Bar is running"))
+        find(button("Stop Battery Bar"))
+        screenshot("app")
+    }
+
+    @Test
+    fun japaneseIsShown() {
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0 --locales ja-JP")
+        openApp()
+        find(By.text("Overlay Battery Barは「他のアプリの上に重ねて表示」の許可が必要です。"))
+        screenshot("dialog")
+        startBar("開始する")
+        waitForHalfWidth()
+        find(By.text("ステータスバーの上に表示する"))
+        screenshot("bar")
     }
 
     @Test
     fun barFollowsTheRotation() {
         startBar()
-        waitForBar { true }
+        waitForHalfWidth()
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("landscape")
@@ -180,11 +229,11 @@ class AcceptanceTest {
         assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
     }
 
-    private fun startBar() {
+    private fun startBar(label: String = "Start Battery Bar") {
         allowOverlay()
         device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
         openApp()
-        tap(button("Start Battery Bar"))
+        tap(button(label))
     }
 
     /** What is really drawn: nearly white rows at the top, where the app and the wallpaper are darker. */
@@ -226,7 +275,8 @@ class AcceptanceTest {
         throw AssertionError("The bar is not as expected: $bar")
     }
 
-    private fun assertHalfWidth(bar: Bar) = assertTrue("The battery is at 50%: $bar", bar.isHalfWidth())
+    /** The battery is at 50%. For a moment after the start, the bar can have another width. */
+    private fun waitForHalfWidth() = waitForBar { it.isHalfWidth() }
 
     private fun assertNoBar() {
         val end = System.currentTimeMillis() + TIMEOUT
