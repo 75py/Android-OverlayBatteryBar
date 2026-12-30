@@ -73,6 +73,7 @@ class AcceptanceTest {
         setLanguage("en-US")
         fold()
         device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("cmd uimode night no")
         device.executeShellCommand("cmd power set-mode 0")
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
@@ -207,6 +208,8 @@ class AcceptanceTest {
         startBar()
         waitForHalfWidth()
         // Over another app: when Overlay Battery Bar itself is open, its screen also starts the bar again.
+        // The bar is white, so that app must be dark.
+        device.executeShellCommand("cmd uimode night yes")
         device.executeShellCommand("am start -W -a android.settings.SETTINGS")
         find(By.pkg(SETTINGS))
         device.setOrientationLandscape()
