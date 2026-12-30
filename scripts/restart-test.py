@@ -109,7 +109,9 @@ def bar_is_half():
 
 def test():
     apk = next((root / "app/build/outputs/apk/acceptance").glob("*.apk"))
-    adb("install", "-r", str(apk))
+    # Google Play's check of the APK asks a server, and once kept the installation waiting for over a minute.
+    shell("settings put global verifier_verify_adb_installs 0")
+    adb("install", "-r", str(apk), timeout=180)
     shell(f"pm clear {APP}")
     shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
     shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
