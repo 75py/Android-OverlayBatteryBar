@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Checks that the battery bar comes back by itself after the device restarts, on a running emulator.
+
+A restart ends the tests in acceptance/, so this one runs outside of the device. Run it after them:
+they set the dark wallpaper that makes the white bar visible.
+"""
+import os
+import pathlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+APP = "com.nagopy.android.overlaybatterybar"
+NAME = "barComesBackAfterARestart"
+ADB = os.path.join(os.environ["ANDROID_HOME"], "platform-tools", "adb")
+root = pathlib.Path(__file__).resolve().parent.parent
+output = root / "acceptance/build/outputs/restart"
+shots = 0
+
+
+def adb(*args, timeout=60):
+    run = subprocess.run([ADB, *args], capture_output=True, timeout=timeout)
+    if run.returncode:
+        raise AssertionError(f"adb {' '.join(args)}: {run.stdout[-500:]}{run.stderr[-500:]}")
+    return run.stdout
+
+
+def shell(command):
+    return adb("shell", command).decode()
+
+
+def wait(what, condition, seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        if condition():
+            return
+        time.sleep(1)
+    raise AssertionError(f"Did not happen in {seconds} s: {what}")
+
+
+def screenshot(step):
+    global shots
+    shots += 1
+    time.sleep(2)
+    picture = adb("exec-out", "screencap", "-p")
+    if not picture:
+        raise AssertionError(f"Empty screenshot: {step}")
+    (output / f"{NAME}-{shots:02d}-{step}.png").write_bytes(picture)
+
+
+def tap(text):
+    def look():
+        # The dump writes no file while the screen is still moving. Then try again.
+        xml = shell("f=/data/local/tmp/screen.xml; rm -f $f; uiautomator dump $f > /dev/null 2>&1; cat $f 2> /dev/null; true")
+        for node in ET.fromstring(xml).iter("node") if xml.strip() else ():
+            if node.get("text").lower() == text.lower() and node.get("enabled") == "true":
+                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+                shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+                return True
+        return False
+
+    wait(f"{text} on the screen", look, 30)
+
+
+def bar_is_half():
+    """The battery is at 50%, so nearly half of the third row of the screen is nearly white."""
+    raw = adb("exec-out", "screencap")
+    width, height = struct.unpack("<II", raw[:8])
+    row = raw[len(raw) - width * height * 4:][2 * width * 4:][: width * 4]
+    longest = current = 0
+    for x in range(width):
+        current = current + 1 if min(row[x * 4: x * 4 + 3]) > 200 else 0
+        longest = max(longest, current)
+    print(f"{longest} of {width} pixels")
+    return 0.35 <= longest / width <= 0.51
+
+
+def test():
+    apk = next((root / "app/build/outputs/apk/acceptance").glob("*.apk"))
+    adb("install", "-r", str(apk))
+    shell(f"pm clear {APP}")
+    shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
+    shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
+    shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    tap("Start Battery Bar")
+    shell("input keyevent KEYCODE_HOME")
+    wait("the bar before the restart", bar_is_half)
+    screenshot("before")
+
+    before = shell("cat /proc/sys/kernel/random/boot_id")
+    adb("reboot")
+
+    def restarted():
+        run = subprocess.run(
+            [ADB, "shell", "getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id"],
+            capture_output=True, text=True, timeout=60,
+        )
+        lines = run.stdout.split()
+        return len(lines) == 2 and lines[0] == "1" and lines[1] != before.strip()
+
+    wait("the restart", restarted, 240)
+    shell("wm dismiss-keyguard")
+    shell("input keyevent KEYCODE_HOME")
+    # Nobody opened the app after the restart.
+    wait("the bar after the restart", bar_is_half, 120)
+    screenshot("after")
+
+
+shutil.rmtree(output, ignore_errors=True)
+output.mkdir(parents=True)
+start, problem = time.time(), None
+try:
+    test()
+except Exception as e:  # Every problem goes into the report.
+    problem = f"{type(e).__name__}: {e}"
+    try:
+        screenshot("failed")
+        (output / f"{NAME}-log.txt").write_text(
+            shell("logcat -d -s ActivityManager:W ActivityTaskManager:W AndroidRuntime BroadcastQueue:W")[-20000:]
+        )
+    except Exception as second:
+        print(f"No screenshot or log: {second}")
+suite = ET.Element("testsuite")
+case = ET.SubElement(suite, "testcase", name=NAME, time=f"{time.time() - start:.1f}")
+if problem:
+    ET.SubElement(case, "failure").text = problem
+ET.ElementTree(suite).write(output / "TEST-restart.xml")
+sys.exit(problem)

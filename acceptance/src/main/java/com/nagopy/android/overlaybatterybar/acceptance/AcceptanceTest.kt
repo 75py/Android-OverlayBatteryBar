@@ -1,0 +1,331 @@
+package com.nagopy.android.overlaybatterybar.acceptance
+
+import android.app.WallpaperManager
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import kotlin.math.abs
+import java.io.File
+import java.util.regex.Pattern
+
+/** One test per thing a person can do with the app. Every step leaves a screenshot. */
+@RunWith(AndroidJUnit4::class)
+class AcceptanceTest {
+    @get:Rule
+    val testName = TestName()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private var shots = 0
+
+    /** On a failure, keep what was on the screen and what the app logged. */
+    @get:Rule
+    val evidence = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            // Without a screenshot, the rest still says what went wrong.
+            runCatching { screenshot("failed") }
+            device.dumpWindowHierarchy(output("screen.xml"))
+            output("log.txt").writeText(
+                device.executeShellCommand("logcat -d -s AgeSignal ActivityManager ActivityTaskManager AndroidRuntime"),
+            )
+        }
+    }
+
+    /** A fresh install: no permission and no settings. The battery is at 50% during all tests. */
+    @Before
+    fun startFresh() {
+        device.wakeUp()
+        device.executeShellCommand("logcat -c")
+        device.executeShellCommand("pm clear $APP")
+        device.executeShellCommand("am force-stop $APP")
+        device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW default")
+        device.pressHome()
+    }
+
+    @After
+    fun cleanUp() {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.setOrientationNatural()
+        device.unfreezeRotation()
+    }
+
+    @Test
+    fun firstLaunchLeadsToTheOverlayPermission() {
+        openApp()
+        find(By.text("Overlay Battery Bar needs \"display over other apps\" permission."))
+        screenshot("dialog")
+        tap(button("Grant permission"))
+        scrollTo(SETTINGS, "Overlay Battery Bar").click()
+        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        screenshot("settings")
+        // From the settings of the app to the list of apps, and then to the app.
+        repeat(2) {
+            if (!device.hasObject(By.pkg(APP))) device.pressBack()
+            device.waitForIdle()
+        }
+        val allowed = find(button("display over other apps is Allowed"))
+        assertTrue("The button is still enabled", !allowed.isEnabled)
+        screenshot("allowed")
+    }
+
+    @Test
+    fun barShowsTheBatteryLevelOverOtherApps() {
+        allowOverlay()
+        openApp()
+        assertNoBar()
+        tap(button("Start Battery Bar"))
+        answerNotificationDialog("Allow")
+        assertHalfWidth(waitForBar { true })
+        screenshot("bar")
+
+        device.pressHome()
+        find(By.text("Phone"))
+        assertHalfWidth(waitForBar { true })
+        screenshot("over-the-home-screen")
+
+        device.executeShellCommand("cmd statusbar expand-notifications")
+        find(By.text("Overlay Battery Bar is running"))
+        screenshot("notification")
+        device.executeShellCommand("cmd statusbar collapse")
+
+        openApp()
+        tap(button("Stop Battery Bar"))
+        assertNoBar()
+        screenshot("stopped")
+    }
+
+    @Test
+    fun barWorksWithoutNotifications() {
+        allowOverlay()
+        openApp()
+        tap(button("Start Battery Bar"))
+        answerNotificationDialog("Don.t allow")
+        assertHalfWidth(waitForBar { true })
+        screenshot("bar")
+    }
+
+    @Test
+    fun chargeLimitThicknessAndPositionCanBeChanged() {
+        startBar()
+        val before = waitForBar { true }
+        assertTrue("The bar is not at the top: $before", before.top == 0)
+
+        // 50% of the battery with a limit of 50% is a full bar.
+        tap(By.pkg(APP).clazz("android.widget.EditText"))
+        device.executeShellCommand("input text 50")
+        device.executeShellCommand("input keyevent KEYCODE_TAB")
+        waitForBar { abs(it.width - 2 * before.width) <= 4 }
+        screenshot("limit-50")
+
+        tap(By.pkg(APP).clazz("android.widget.SeekBar"))
+        waitForBar { it.thickness >= before.thickness + 10 }
+        screenshot("thicker")
+
+        tap(button("Show on the status bar"))
+        waitForBar { it.top > 20 }
+        screenshot("below-the-status-bar")
+    }
+
+    @Test
+    fun barFollowsTheRotation() {
+        startBar()
+        waitForBar { true }
+        device.setOrientationLandscape()
+        waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        screenshot("landscape")
+        device.setOrientationNatural()
+        waitForBar { it.screenWidth < it.screenHeight && it.isHalfWidth() }
+        screenshot("portrait")
+    }
+
+    @Test
+    fun privacyPolicyAndLicensesOpen() {
+        allowOverlay()
+        openApp()
+        openMenu("Open Source License")
+        find(By.textContains("Activity"))
+        screenshot("licenses")
+        device.pressBack()
+        catchLinks()
+        openMenu("Privacy policy")
+        assertOpensAddress(PRIVACY_POLICY)
+        screenshot("privacy-policy")
+    }
+
+    /** Android ignores a tap while the dialog is still opening, so a person taps again. */
+    private fun answerNotificationDialog(answer: String) {
+        val button = By.pkg(PERMISSIONS).text(Pattern.compile(answer))
+        tap(button)
+        if (!device.wait(Until.gone(button), SHORT)) tap(button)
+        assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
+    }
+
+    private fun startBar() {
+        allowOverlay()
+        device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
+        openApp()
+        tap(button("Start Battery Bar"))
+    }
+
+    /** What is really drawn: nearly white rows at the top, where the app and the wallpaper are darker. */
+    private data class Bar(val top: Int, val width: Int, val thickness: Int, val screenWidth: Int, val screenHeight: Int) {
+        /** The bar leaves out rounded corners and cutouts, so half is a little less than 50%. */
+        fun isHalfWidth() = width in screenWidth * 35 / 100..screenWidth * 51 / 100
+    }
+
+    private fun findBar(): Bar? {
+        val hardware = instrumentation.uiAutomation.takeScreenshot() ?: return null
+        val screen = hardware.copy(Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(screen.width)
+        // Further down there are other bright things.
+        val widths = (0 until TOP_ROWS).map { y ->
+            screen.getPixels(row, 0, screen.width, 0, y, screen.width, 1)
+            var longest = 0
+            var current = 0
+            for (color in row) {
+                val bright = Color.red(color) > BRIGHT && Color.green(color) > BRIGHT && Color.blue(color) > BRIGHT
+                current = if (bright) current + 1 else 0
+                longest = maxOf(longest, current)
+            }
+            longest
+        }
+        val top = widths.indexOfFirst { it >= MIN_WIDTH }
+        if (top < 0) return null
+        val thickness = widths.drop(top).takeWhile { it >= MIN_WIDTH }.size
+        return Bar(top, widths[top], thickness, screen.width, screen.height)
+    }
+
+    private fun waitForBar(expected: (Bar) -> Boolean): Bar {
+        val end = System.currentTimeMillis() + TIMEOUT
+        var bar: Bar?
+        do {
+            bar = findBar()
+            if (bar != null && expected(bar)) return bar
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("The bar is not as expected: $bar")
+    }
+
+    private fun assertHalfWidth(bar: Bar) = assertTrue("The battery is at 50%: $bar", bar.isHalfWidth())
+
+    private fun assertNoBar() {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (findBar() != null) {
+            assertTrue("There is a bar: ${findBar()}", System.currentTimeMillis() < end)
+            Thread.sleep(POLL)
+        }
+    }
+
+    private fun openApp() {
+        val intent = instrumentation.context.packageManager.getLaunchIntentForPackage(APP)
+        assertNotNull("$APP has no launcher icon", intent)
+        instrumentation.context.startActivity(intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        find(By.pkg(APP).text("Overlay Battery Bar"))
+    }
+
+    private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
+
+    /** Buttons show their text in capitals. */
+    private fun button(text: String): BySelector =
+        By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
+
+    private fun openMenu(item: String) {
+        tap(By.pkg(APP).desc("More"))
+        tap(By.text(item))
+    }
+
+    private fun scrollTo(pkg: String, text: String): UiObject2 {
+        if (!device.wait(Until.hasObject(By.pkg(pkg).text(text)), SHORT)) {
+            // Nothing scrolls when everything fits on the screen.
+            device.wait(Until.findObject(By.pkg(pkg).scrollable(true)), SHORT)
+                ?.scrollUntil(Direction.DOWN, Until.hasObject(By.pkg(pkg).text(text)))
+        }
+        return find(By.pkg(pkg).text(text))
+    }
+
+    /** Makes [LinkActivity] the browser. Call it before tapping a link. */
+    private fun catchLinks() = device.executeShellCommand(
+        "cmd role add-role-holder android.app.role.BROWSER ${instrumentation.context.packageName}",
+    )
+
+    private fun assertOpensAddress(address: String) {
+        find(By.pkg(instrumentation.context.packageName).text(address))
+    }
+
+    /** Finds it again when the screen was redrawn between finding and tapping. */
+    private fun tap(selector: BySelector) {
+        repeat(3) {
+            try {
+                return find(selector).click()
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        find(selector).click()
+    }
+
+    private fun find(selector: BySelector): UiObject2 {
+        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        assertNotNull("Not on the screen: $selector", found)
+        return found
+    }
+
+    private fun screenshot(step: String) {
+        device.waitForIdle()
+        Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
+        val file = output("%02d-%s.png".format(++shots, step))
+        assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
+    }
+
+    /** Gradle copies this directory to acceptance/build/outputs. */
+    private fun output(name: String): File {
+        @Suppress("DEPRECATION")
+        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        dir.mkdirs()
+        return File(dir, "${testName.methodName}-$name")
+    }
+
+    companion object {
+        /** The white bar would not show on the bright wallpaper. scripts/restart-test.py needs it too. */
+        @BeforeClass
+        @JvmStatic
+        fun useADarkWallpaper() {
+            val dark = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+            dark.eraseColor(Color.BLACK)
+            WallpaperManager.getInstance(InstrumentationRegistry.getInstrumentation().context).setBitmap(dark)
+            Thread.sleep(SHORT) // Android changes its colors to match.
+        }
+
+        private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        private const val APP = "com.nagopy.android.overlaybatterybar"
+        private const val SETTINGS = "com.android.settings"
+        private const val PERMISSIONS = "com.google.android.permissioncontroller"
+        private const val TOP_ROWS = 200
+        private const val MIN_WIDTH = 100
+        private const val BRIGHT = 200
+        private const val SETTLE = 1_500L
+        private const val SHORT = 3_000L
+        private const val TIMEOUT = 20_000L
+        private const val POLL = 500L
+    }
+}
