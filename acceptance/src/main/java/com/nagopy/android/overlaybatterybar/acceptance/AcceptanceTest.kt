@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -13,6 +14,10 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.net.Socket
+import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,9 +30,6 @@ import org.junit.rules.TestName
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
-import kotlin.math.abs
-import java.io.File
-import java.util.regex.Pattern
 
 /** One test per thing a person can do with the app. Every step leaves a screenshot. */
 @RunWith(AndroidJUnit4::class)
@@ -55,6 +57,7 @@ class AcceptanceTest {
     /** A fresh install: no permission and no settings. The battery is at 50% during all tests. */
     @Before
     fun startFresh() {
+        fold()
         device.wakeUp()
         device.executeShellCommand("logcat -c")
         device.executeShellCommand("pm clear $APP")
@@ -67,6 +70,8 @@ class AcceptanceTest {
 
     @After
     fun cleanUp() {
+        setLanguage("en-US")
+        fold()
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("cmd power set-mode 0")
         device.executeShellCommand("dumpsys battery reset")
@@ -223,6 +228,24 @@ class AcceptanceTest {
         screenshot("privacy-policy")
     }
 
+    @Test
+    fun barStaysWhenTheDeviceChanges() {
+        startBar()
+        val folded = waitForHalfWidth()
+        unfold()
+        waitForBar { it.screenWidth > folded.screenWidth && it.isHalfWidth() }
+        screenshot("unfolded")
+        fold()
+        waitForBar { it.screenWidth == folded.screenWidth && it.isHalfWidth() }
+        screenshot("folded")
+        setLanguage("ja-JP")
+        find(button("停止する"))
+        waitForHalfWidth()
+        screenshot("japanese")
+        tap(button("停止する"))
+        assertNoBar()
+    }
+
     /** The home key works a little later and could then close the app that a test has just opened. */
     private fun goHome() {
         device.executeShellCommand("cmd statusbar collapse")
@@ -342,6 +365,49 @@ class AcceptanceTest {
         find(selector).click()
     }
 
+    /** Closes the device with its hinge, so Android switches to the cover display. */
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
+            console.soTimeout = TIMEOUT.toInt()
+            val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
+            console.inputStream.bufferedReader().readText()
+        }
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!expected(device.displaySizeDp.x)) {
+            assertTrue(
+                "The display did not change after $command: ${device.displaySizeDp}, " +
+                    device.executeShellCommand("cmd device_state state"),
+                System.currentTimeMillis() < end,
+            )
+            Thread.sleep(POLL)
+        }
+        // Closing can turn the screen off.
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.waitForIdle()
+    }
+
+    /** Changes the language of the whole device, like a person does in the settings. */
+    private fun setLanguage(tag: String) {
+        val automation = instrumentation.uiAutomation
+        device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
+        automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
+        try {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", LocaleList::class.java)
+                .invoke(null, LocaleList.forLanguageTags(tag))
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT)
         assertNotNull("Not on the screen: $selector", found)
@@ -384,6 +450,8 @@ class AcceptanceTest {
         private const val SETTLE = 1_500L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L
+        private const val INNER_WIDTH_DP = 600
+        private const val CONSOLE_PORT = 5554
         private const val POLL = 500L
     }
 }
