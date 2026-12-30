@@ -30,6 +30,16 @@ The battery bar will now be displayed at the top of the screen, overlaying other
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatterybar
 
+## Release notes
+
+Every pull request that raises `versionCode` adds the Google Play release notes for that version,
+in Japanese and English, up to 500 characters each. They are sent to Google Play with the release.
+
+```
+metadata/ja-JP/changelogs/<versionCode>.txt
+metadata/en-US/changelogs/<versionCode>.txt
+```
+
 ## Age signal (California)
 
 This app asks Google Play for the user's age range at launch, because California's
