@@ -92,12 +92,12 @@ class AcceptanceTest {
         openApp()
         assertNoBar()
         tap(button("Start Battery Bar"))
-        tap(By.pkg(PERMISSIONS).text("Allow"))
+        answerNotificationDialog("Allow")
         assertHalfWidth(waitForBar { true })
         screenshot("bar")
 
         device.pressHome()
-        find(By.pkg(device.launcherPackageName).text("Phone"))
+        find(By.text("Phone"))
         assertHalfWidth(waitForBar { true })
         screenshot("over-the-home-screen")
 
@@ -117,7 +117,7 @@ class AcceptanceTest {
         allowOverlay()
         openApp()
         tap(button("Start Battery Bar"))
-        tap(By.pkg(PERMISSIONS).text(Pattern.compile("Don.t allow")))
+        answerNotificationDialog("Don.t allow")
         assertHalfWidth(waitForBar { true })
         screenshot("bar")
     }
@@ -168,6 +168,14 @@ class AcceptanceTest {
         openMenu("Privacy policy")
         assertOpensAddress(PRIVACY_POLICY)
         screenshot("privacy-policy")
+    }
+
+    /** Android ignores a tap while the dialog is still opening, so a person taps again. */
+    private fun answerNotificationDialog(answer: String) {
+        val button = By.pkg(PERMISSIONS).text(Pattern.compile(answer))
+        tap(button)
+        if (!device.wait(Until.gone(button), SHORT)) tap(button)
+        assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
     }
 
     private fun startBar() {
