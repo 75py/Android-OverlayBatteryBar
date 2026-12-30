@@ -7,7 +7,7 @@ import android.widget.TextView
 
 /**
  * The browser during the tests. It shows the address that the app opened, so a wrong address
- * fails the test, and the network does not matter.
+ * fails the test, and the network does not matter. It is dark, so that the white bar can be measured over it.
  */
 class LinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
