@@ -1,14 +1,22 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.annotation.SuppressLint
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.SeekBar
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.adapters.SeekBarBindingAdapter
 import org.kodein.di.android.closestDI
@@ -30,10 +38,23 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
     lateinit var binding: ActivityMainBinding
 
+    // The bar works without this permission. Only the notification is hidden when it is denied.
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            Timber.d("POST_NOTIFICATIONS granted:%s", granted)
+            if (granted) {
+                // Repost the notification of the service that is already running
+                serviceHandler.startService()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_main)
+        binding.root.applySystemBarPadding()
+        // Keep the white battery bar visible while its settings are changed
+        applyStatusBarBackground(R.color.colorPrimaryDark)
         binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
         binding.onProgressChanged = this
         binding.isBatteryBarEnabled = userSettings.isBatteryBarEnabled()
@@ -63,8 +84,11 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         serviceHandler.startService()
 
         if (savedInstanceState == null) {
+            requestAgeSignal(this)
             if (!overlayViewManager.canDrawOverlays()) {
-                overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name);
+                overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name)
+            } else if (userSettings.isBatteryBarEnabled() && !isNotificationPermissionDenied()) {
+                requestNotificationPermissionIfNeeded()
             }
         }
     }
@@ -88,6 +112,23 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         userSettings.setBatteryBarEnabled(enabled)
         binding.isBatteryBarEnabled = enabled
         serviceHandler.startService()
+        if (enabled) {
+            requestNotificationPermissionIfNeeded()
+        }
+    }
+
+    // After a denial, ask again only when the user turns the bar on, not at every launch.
+    private fun isNotificationPermissionDenied(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            requestNotificationPermission.launch(permission)
+        }
     }
 
     fun switchShowOnStatusBar(enabled: Boolean) {
@@ -118,8 +159,17 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             R.id.menu_license -> {
                 startActivity(Intent(this, OssLicensesMenuActivity::class.java))
             }
+            R.id.menu_privacy_policy -> openPrivacyPolicy()
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun openPrivacyPolicy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url))))
+        } catch (e: ActivityNotFoundException) {
+            Timber.w(e, "No browser is available")
+        }
     }
 
 }

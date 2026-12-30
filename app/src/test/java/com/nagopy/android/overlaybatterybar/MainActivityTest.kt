@@ -1,7 +1,11 @@
 package com.nagopy.android.overlaybatterybar
 
+import android.Manifest
+import android.os.Build
 import android.widget.Switch
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,7 +18,9 @@ import org.mockito.MockitoAnnotations
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -65,5 +71,84 @@ class MainActivityTest {
         verify(userSettings, times(1)).setBatteryBarEnabled(true)
         verify(serviceHandler, times(2)).startService()
     }
+
+    @Test
+    fun switchBatteryBar_on_requestsNotificationPermission() {
+        mainActivityController.get().switchBatteryBar(true)
+
+        assertEquals(
+            listOf(Manifest.permission.POST_NOTIFICATIONS),
+            requestedPermissions()
+        )
+    }
+
+    @Test
+    fun switchBatteryBar_off_doesNotRequestNotificationPermission() {
+        mainActivityController.get().switchBatteryBar(false)
+
+        assertNull(requestedPermissions())
+    }
+
+    @Test
+    fun switchBatteryBar_on_doesNotRequestGrantedPermission() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        mainActivityController.get().switchBatteryBar(true)
+
+        assertNull(requestedPermissions())
+    }
+
+    @Config(sdk = [Build.VERSION_CODES.S_V2])
+    @Test
+    fun switchBatteryBar_on_doesNotRequestPermissionBeforeAndroid13() {
+        mainActivityController.get().switchBatteryBar(true)
+
+        assertNull(requestedPermissions())
+    }
+
+    @Test
+    fun launch_withBarOn_requestsNotificationPermission() {
+        launchWithBarOn()
+
+        assertEquals(
+            listOf(Manifest.permission.POST_NOTIFICATIONS),
+            requestedPermissions()
+        )
+    }
+
+    @Test
+    fun launch_withBarOn_doesNotRequestAgainAfterDenial() {
+        denyNotificationPermission()
+
+        launchWithBarOn()
+
+        assertNull(requestedPermissions())
+    }
+
+    @Test
+    fun switchBatteryBar_on_requestsAgainAfterDenial() {
+        denyNotificationPermission()
+
+        mainActivityController.get().switchBatteryBar(true)
+
+        assertEquals(
+            listOf(Manifest.permission.POST_NOTIFICATIONS),
+            requestedPermissions()
+        )
+    }
+
+    private fun launchWithBarOn() {
+        `when`(overlayViewManager.canDrawOverlays()).thenReturn(true)
+        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
+    }
+
+    private fun denyNotificationPermission() {
+        shadowOf(app.packageManager)
+            .setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, true)
+    }
+
+    private fun requestedPermissions(): List<String>? =
+        shadowOf(mainActivityController.get()).lastRequestedPermission?.requestedPermissions?.toList()
 
 }

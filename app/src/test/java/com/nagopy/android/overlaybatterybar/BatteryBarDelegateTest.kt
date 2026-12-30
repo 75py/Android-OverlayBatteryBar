@@ -55,9 +55,9 @@ class BatteryBarDelegateTest {
         reset(overlayView)
     }
 
-    @Config(sdk = [(Build.VERSION_CODES.LOLLIPOP)])
+    @Config(sdk = [(Build.VERSION_CODES.N)])
     @Test
-    fun getIntentFilter_API21() {
+    fun getIntentFilter_API24() {
         val actionsIterator = batteryBarDelegate.intentFilter.actionsIterator()
         assertThat(actionsIterator.next(),
                 `is`(Intent.ACTION_BATTERY_CHANGED))

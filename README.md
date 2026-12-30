@@ -19,7 +19,7 @@
 
 1.  Install and launch the app.
 2.  Grant the "Display over other apps" permission.
-3.  Enable the battery bar using the toggle switch.
+3.  Enable the battery bar using the toggle switch. On Android 13 and above, allow notifications when asked.
 4.  Customize the battery bar width using the seek bar.
 5.  Toggle the "Show on the status bar" option if desired.
 6.  Set the battery charge limit using the number picker.
@@ -29,6 +29,23 @@ The battery bar will now be displayed at the top of the screen, overlaying other
 ## Download
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatterybar
+
+## Age signal (California)
+
+This app asks Google Play for the user's age range at launch, because California's
+[Digital Age Assurance Act](https://california.public.law/codes/civil_code_section_1798.501)
+requires every app developer to do so from January 1, 2027. The app behaves the same for all ages:
+the answer is discarded, and is never stored or sent. Where Google Play does not report mandatory
+sharing, nothing beyond that check is requested, and any failure is ignored.
+
+- **Where:** `AgeSignal.kt`, called once from `MainActivity.kt`, and the
+  `com.google.android.play:age-signals` dependency. Nothing else depends on them.
+- **Review:** whenever the target SDK is raised, at least once a year. Check the
+  [regions](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections)
+  and the [library release notes](https://developer.android.com/google/play/age-signals/release-notes).
+  Last reviewed: 2026-12-29 (library 0.0.6).
+- **Remove:** if the law no longer applies, delete `AgeSignal.kt`, `AgeSignalTest.kt`, the call, the dependency, and
+  this section.
 
 ## License
 
