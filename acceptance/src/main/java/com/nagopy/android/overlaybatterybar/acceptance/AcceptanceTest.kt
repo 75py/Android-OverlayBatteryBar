@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -80,6 +81,7 @@ class AcceptanceTest {
         device.unfreezeRotation()
     }
 
+    @OldestAndroid
     @Test
     fun firstLaunchLeadsToTheOverlayPermission() {
         openApp()
@@ -99,6 +101,7 @@ class AcceptanceTest {
         screenshot("allowed")
     }
 
+    @OldestAndroid
     @Test
     fun barShowsTheBatteryLevelOverOtherApps() {
         allowOverlay()
@@ -110,7 +113,7 @@ class AcceptanceTest {
         screenshot("bar")
 
         device.pressHome()
-        find(By.text("Phone"))
+        find(By.pkg("com.google.android.apps.nexuslauncher"))
         waitForHalfWidth()
         screenshot("over-the-home-screen")
 
@@ -135,6 +138,7 @@ class AcceptanceTest {
         screenshot("bar")
     }
 
+    @OldestAndroid
     @Test
     fun chargeLimitThicknessAndPositionCanBeChanged() {
         startBar()
@@ -179,6 +183,7 @@ class AcceptanceTest {
         screenshot("battery-saver-off")
     }
 
+    @OldestAndroid
     @Test
     fun notificationOpensTheApp() {
         startBar()
@@ -258,6 +263,7 @@ class AcceptanceTest {
 
     /** Android ignores a tap while the dialog is still opening, so a person taps again. */
     private fun answerNotificationDialog(answer: String) {
+        if (Build.VERSION.SDK_INT < 33) return // Older Android shows notifications without asking.
         val button = By.pkg(PERMISSIONS).text(Pattern.compile(answer))
         tap(button)
         if (!device.wait(Until.gone(button), SHORT)) tap(button)
@@ -375,6 +381,7 @@ class AcceptanceTest {
     private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
 
     private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        if (Build.VERSION.SDK_INT < 36) return // The emulator with the oldest Android is no foldable.
         val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
             console.soTimeout = TIMEOUT.toInt()
             val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
@@ -399,6 +406,7 @@ class AcceptanceTest {
 
     /** Changes the language of the whole device, like a person does in the settings. */
     private fun setLanguage(tag: String) {
+        if (instrumentation.context.resources.configuration.locales.toLanguageTags() == tag) return
         val automation = instrumentation.uiAutomation
         device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
         automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
@@ -444,8 +452,7 @@ class AcceptanceTest {
 
     /** Gradle copies this directory to acceptance/build/outputs. */
     private fun output(name: String): File {
-        @Suppress("DEPRECATION")
-        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        val dir = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")!!)
         dir.mkdirs()
         return File(dir, "${testName.methodName}-$name")
     }
@@ -483,3 +490,6 @@ class AcceptanceTest {
         private const val POLL = 500L
     }
 }
+
+/** The test also runs on the oldest Android that the emulator can start. The others run on Android 16 only. */
+annotation class OldestAndroid
