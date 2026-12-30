@@ -19,6 +19,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.adapters.SeekBarBindingAdapter
+import androidx.lifecycle.Lifecycle
 import org.kodein.di.android.closestDI
 import org.kodein.di.instance
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
@@ -95,6 +96,14 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
 
     override fun onResume() {
         super.onResume()
+        updateOverlayPermission()
+        // Android 8.0 still reports the old state right after the person comes back from the settings.
+        binding.root.postDelayed({
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) updateOverlayPermission()
+        }, 500)
+    }
+
+    private fun updateOverlayPermission() {
         val canDrawOverlays = canDrawOverlays()
         Timber.d("canDrawOverlays:%s", canDrawOverlays)
         if (canDrawOverlays && !binding.canDrawOverlays && userSettings.isBatteryBarEnabled()) {
