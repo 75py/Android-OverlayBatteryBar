@@ -213,8 +213,8 @@ class AcceptanceTest {
         waitForHalfWidth()
         // Over another app: when Overlay Battery Bar itself is open, its screen also starts the bar again.
         // Not over Android's settings, because these hide everything that is shown over them.
-        device.executeShellCommand("am start -W -n ${instrumentation.context.packageName}/${LinkActivity::class.java.name} -d $PRIVACY_POLICY")
-        assertOpensAddress(PRIVACY_POLICY)
+        device.executeShellCommand("am start -W -n ${instrumentation.context.packageName}/${LinkActivity::class.java.name}")
+        find(By.pkg(instrumentation.context.packageName).text(ROTATION_NOTE))
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("landscape")
