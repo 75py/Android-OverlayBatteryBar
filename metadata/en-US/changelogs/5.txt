@@ -1,7 +1,7 @@
 • Updated for Android 16.
-• The bar appears right after you allow display over other apps.
+• The bar appears right after you allow it over other apps.
 • On Android 13+, asks for notification permission. The bar works without it.
-• On Android 7, the bar sits just below the status bar in battery saver mode.
+• On Android 7, the bar sits just below the status bar in battery saver.
 • Fixed the notification text: tapping it opens the app.
 • Added a privacy policy link.
 • Only where the law requires it, such as California, the app now asks Google Play for an age range. The answer is not stored or used.
