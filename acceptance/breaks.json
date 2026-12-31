@@ -1,0 +1,197 @@
+[
+ {
+  "id": "grant-button-dead",
+  "what": "「許可する」を押しても設定画面が開かない",
+  "expect": [
+   "firstLaunchLeadsToTheOverlayPermission"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/OverlayPermissionDialogFragment.kt",
+    "                requireActivity().openOverlayPermissionSettings()\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "always-full",
+  "what": "電池の残量に関係なく、いつも画面幅いっぱい",
+  "expect": [
+   "barShowsTheBatteryLevelOverOtherApps",
+   "barFollowsTheBatteryAndComesBackAfterARestart"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "maxBarWidth * batteryLevel / chargeLimit",
+    "maxBarWidth * 100 / chargeLimit"
+   ]
+  ]
+ },
+ {
+  "id": "stop-does-nothing",
+  "what": "「停止する」を押してもバーが消えない",
+  "expect": [
+   "barShowsTheBatteryLevelOverOtherApps"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "barView.hide().logFailure(\"hide\")",
+    "barView.update(barView.spec)"
+   ]
+  ]
+ },
+ {
+  "id": "needs-notifications",
+  "what": "通知を断ると、バーが出ない",
+  "expect": [
+   "barWorksWithoutNotifications"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
+    "            if (granted) {",
+    "            if (!granted) switchBatteryBar(false)\n            if (granted) {"
+   ]
+  ]
+ },
+ {
+  "id": "limit-ignored",
+  "what": "充電制限の設定が効かない",
+  "expect": [
+   "chargeLimitThicknessAndPositionCanBeChanged"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "val chargeLimit = userSettings.getBatteryChargeLimit()",
+    "val chargeLimit = 100"
+   ]
+  ]
+ },
+ {
+  "id": "thickness-ignored",
+  "what": "バーの太さの設定が効かない",
+  "expect": [
+   "chargeLimitThicknessAndPositionCanBeChanged"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "height = userSettings.getBatteryBarWidth()",
+    "height = 6"
+   ]
+  ]
+ },
+ {
+  "id": "position-not-saved",
+  "what": "アプリを閉じると、表示位置の設定が消える",
+  "expect": [
+   "chargeLimitThicknessAndPositionCanBeChanged"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "putBoolean(\"showOnStatusBar\", enabled).commit()",
+    "putBoolean(\"showOnStatusBar\", true).commit()"
+   ]
+  ]
+ },
+ {
+  "id": "hidden-in-saver",
+  "what": "省電力中にバーがステータスバーの下に隠れる",
+  "expect": [
+   "barMovesBelowTheStatusBarInBatterySaver"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "userSettings.showOnStatusBar() && !powerManager.isPowerSaveMode",
+    "userSettings.showOnStatusBar()"
+   ]
+  ]
+ },
+ {
+  "id": "notification-dead",
+  "what": "通知を押してもアプリが開かない",
+  "expect": [
+   "notificationOpensTheApp"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainService.kt",
+    "                .setContentIntent(PendingIntent.getActivity(this, 0,\n                        Intent(this, MainActivity::class.java)",
+    "                .setContentIntent(PendingIntent.getActivity(this, 0,\n                        Intent(\"none\")"
+   ]
+  ]
+ },
+ {
+  "id": "japanese-missing",
+  "what": "日本語の文言が抜けて英語になる",
+  "expect": [
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"show_on_status_bar\">ステータスバーの上に表示する</string>\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "rotation-ignored",
+  "what": "画面を回しても、バーの長さが前の向きのまま",
+  "expect": [
+   "barFollowsTheRotation"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainService.kt",
+    "        super.onConfigurationChanged(newConfig)\n        batteryBarDelegate.stop()\n        batteryBarDelegate.start()\n",
+    "        super.onConfigurationChanged(newConfig)\n"
+   ]
+  ]
+ },
+ {
+  "id": "menu-dead",
+  "what": "メニューのプライバシーポリシーを押しても開かない",
+  "expect": [
+   "privacyPolicyAndLicensesOpen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
+    "            R.id.menu_privacy_policy -> openPrivacyPolicy()\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "gone-after-restart",
+  "what": "端末を再起動すると、バーが戻らない",
+  "expect": [
+   "barFollowsTheBatteryAndComesBackAfterARestart"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BootCompletedReceiver.kt",
+    "        execute(userSettings, serviceHandler)\n    }",
+    "    }"
+   ]
+  ]
+ },
+ {
+  "id": "look-cut-button",
+  "what": "【見た目だけ】ボタンの文字が小さくて読めない",
+  "expect": [],
+  "edits": [
+   [
+    "app/src/main/res/layout/activity_main.xml",
+    "android:id=\"@+id/switch_battery_bar\"",
+    "android:id=\"@+id/switch_battery_bar\" android:textSize=\"3sp\""
+   ]
+  ]
+ }
+]

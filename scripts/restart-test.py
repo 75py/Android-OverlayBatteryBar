@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Checks that the battery bar comes back by itself after the device restarts, on a running emulator.
+"""Checks that the battery bar follows the battery and comes back by itself after a restart.
 
-A restart ends the tests in acceptance/, so this one runs outside of the device. Run it after them:
+The battery of a running emulator can only be changed from outside of the device, and a restart ends
+the tests in acceptance/, so this one runs outside of them. Run it after them:
 they set the dark wallpaper that makes the white bar visible.
 """
 import os
@@ -15,7 +16,7 @@ import time
 import xml.etree.ElementTree as ET
 
 APP = "com.nagopy.android.overlaybatterybar"
-NAME = "barComesBackAfterARestart"
+NAME = "barFollowsTheBatteryAndComesBackAfterARestart"
 ADB = os.path.join(os.environ["ANDROID_HOME"], "platform-tools", "adb")
 root = pathlib.Path(__file__).resolve().parent.parent
 output = root / "acceptance/build/outputs/restart"
@@ -42,11 +43,40 @@ def wait(what, condition, seconds=60):
     raise AssertionError(f"Did not happen in {seconds} s: {what}")
 
 
+def screencap(*options):
+    """The display in use: a foldable has two."""
+    for _ in range(5):
+        displays = re.findall(r'DisplayDeviceInfo\{.*?uniqueId="local:(\d+)".*?, state (\w+)', shell("dumpsys display"))
+        display = next((name for name, state in displays if state == "ON"), None)
+        if display:
+            break
+        # Nobody touched the screen for a while, such as during a slow installation.
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        time.sleep(2)
+    else:
+        raise AssertionError(f"No display is on: {displays}")
+    return adb("exec-out", "screencap", "-d", display, *options)
+
+
+def fix_status_bar():
+    """The same status bar each time, so that the screenshots of two runs can be compared."""
+    for demo in (
+        "enter",
+        "clock -e hhmm 1200",
+        "network -e wifi show -e level 4 -e fully true -e mobile hide",
+        "battery -e level 100 -e plugged false",
+        "notifications -e visible false",
+    ):
+        adb("shell", f"am broadcast -a com.android.systemui.demo -e command {demo}")
+
+
 def screenshot(step):
     global shots
     shots += 1
+    fix_status_bar()
     time.sleep(2)
-    picture = adb("exec-out", "screencap", "-p")
+    picture = screencap("-p")
     if not picture:
         raise AssertionError(f"Empty screenshot: {step}")
     (output / f"{NAME}-{shots:02d}-{step}.png").write_bytes(picture)
@@ -66,9 +96,9 @@ def tap(text):
     wait(f"{text} on the screen", look, 30)
 
 
-def bar_is_half():
-    """The battery is at 50%, so nearly half of the third row of the screen is nearly white."""
-    raw = adb("exec-out", "screencap")
+def bar_share():
+    """How much of the third row of the screen is nearly white."""
+    raw = screencap()
     width, height = struct.unpack("<II", raw[:8])
     row = raw[len(raw) - width * height * 4:][2 * width * 4:][: width * 4]
     longest = current = 0
@@ -76,12 +106,19 @@ def bar_is_half():
         current = current + 1 if min(row[x * 4: x * 4 + 3]) > 200 else 0
         longest = max(longest, current)
     print(f"{longest} of {width} pixels")
-    return 0.35 <= longest / width <= 0.51
+    return longest / width
+
+
+def bar_is_half():
+    """The battery is at 50%. The bar leaves out the rounded corners, so it is a little shorter."""
+    return 0.35 <= bar_share() <= 0.51
 
 
 def test():
     apk = next((root / "app/build/outputs/apk/acceptance").glob("*.apk"))
-    adb("install", "-r", str(apk))
+    # Google Play's check of the APK asks a server, and once kept the installation waiting for over a minute.
+    shell("settings put global verifier_verify_adb_installs 0")
+    adb("install", "-r", str(apk), timeout=180)
     shell(f"pm clear {APP}")
     shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
     shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
@@ -89,7 +126,15 @@ def test():
     tap("Start Battery Bar")
     shell("input keyevent KEYCODE_HOME")
     wait("the bar before the restart", bar_is_half)
-    screenshot("before")
+    screenshot("battery-50")
+    adb("emu", "power", "capacity", "80")
+    wait("the bar at 80%", lambda: 0.56 <= bar_share() <= 0.81)
+    screenshot("battery-80")
+    adb("emu", "power", "capacity", "20")
+    wait("the bar at 20%", lambda: 0.1 <= bar_share() <= 0.21)
+    screenshot("battery-20")
+    adb("emu", "power", "capacity", "50")
+    wait("the bar at 50% again", bar_is_half)
 
     before = shell("cat /proc/sys/kernel/random/boot_id")
     adb("reboot")
@@ -107,7 +152,7 @@ def test():
     shell("input keyevent KEYCODE_HOME")
     # Nobody opened the app after the restart.
     wait("the bar after the restart", bar_is_half, 120)
-    screenshot("after")
+    screenshot("after-the-restart")
 
 
 shutil.rmtree(output, ignore_errors=True)

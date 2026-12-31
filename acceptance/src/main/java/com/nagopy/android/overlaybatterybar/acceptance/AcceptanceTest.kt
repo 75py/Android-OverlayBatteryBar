@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -13,7 +14,12 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.net.Socket
+import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -24,9 +30,6 @@ import org.junit.rules.TestName
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
-import kotlin.math.abs
-import java.io.File
-import java.util.regex.Pattern
 
 /** One test per thing a person can do with the app. Every step leaves a screenshot. */
 @RunWith(AndroidJUnit4::class)
@@ -54,17 +57,25 @@ class AcceptanceTest {
     /** A fresh install: no permission and no settings. The battery is at 50% during all tests. */
     @Before
     fun startFresh() {
+        fold()
         device.wakeUp()
         device.executeShellCommand("logcat -c")
         device.executeShellCommand("pm clear $APP")
         device.executeShellCommand("am force-stop $APP")
         device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW default")
-        device.pressHome()
+        goHome()
+        // One second after clearing, Android kills what is left of the app, even if it was opened again.
+        Thread.sleep(2_000)
     }
 
     @After
     fun cleanUp() {
+        setLanguage("en-US")
+        fold()
         device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("cmd power set-mode 0")
+        device.executeShellCommand("dumpsys battery reset")
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -95,12 +106,12 @@ class AcceptanceTest {
         assertNoBar()
         tap(button("Start Battery Bar"))
         answerNotificationDialog("Allow")
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("bar")
 
         device.pressHome()
         find(By.text("Phone"))
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("over-the-home-screen")
 
         device.executeShellCommand("cmd statusbar expand-notifications")
@@ -120,14 +131,14 @@ class AcceptanceTest {
         openApp()
         tap(button("Start Battery Bar"))
         answerNotificationDialog("Don.t allow")
-        assertHalfWidth(waitForBar { true })
+        waitForHalfWidth()
         screenshot("bar")
     }
 
     @Test
     fun chargeLimitThicknessAndPositionCanBeChanged() {
         startBar()
-        val before = waitForBar { true }
+        val before = waitForHalfWidth()
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
@@ -144,12 +155,61 @@ class AcceptanceTest {
         tap(button("Show on the status bar"))
         waitForBar { it.top > 20 }
         screenshot("below-the-status-bar")
+
+        // The choices are still there after the app was closed.
+        device.executeShellCommand("am force-stop $APP")
+        openApp()
+        find(By.pkg(APP).clazz("android.widget.EditText").text("50"))
+        assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
+        waitForBar { it.top > 20 && it.thickness >= before.thickness + 10 && abs(it.width - it.screenWidth) <= 4 }
+        screenshot("after-a-new-start")
+    }
+
+    /** Then the status bar has an opaque background that would hide the bar. */
+    @Test
+    fun barMovesBelowTheStatusBarInBatterySaver() {
+        startBar()
+        waitForBar { it.top == 0 }
+        device.executeShellCommand("dumpsys battery unplug")
+        device.executeShellCommand("cmd power set-mode 1")
+        waitForBar { it.top > 20 && it.isHalfWidth() }
+        screenshot("battery-saver")
+        device.executeShellCommand("cmd power set-mode 0")
+        waitForBar { it.top == 0 }
+        screenshot("battery-saver-off")
+    }
+
+    @Test
+    fun notificationOpensTheApp() {
+        startBar()
+        waitForHalfWidth()
+        device.pressHome()
+        device.executeShellCommand("cmd statusbar expand-notifications")
+        tap(By.text("Overlay Battery Bar is running"))
+        find(button("Stop Battery Bar"))
+        screenshot("app")
+    }
+
+    @Test
+    fun japaneseIsShown() {
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0 --locales ja-JP")
+        openApp()
+        find(By.text("Overlay Battery Barは「他のアプリの上に重ねて表示」の許可が必要です。"))
+        screenshot("dialog")
+        startBar("開始する")
+        waitForHalfWidth()
+        find(By.text("ステータスバーの上に表示する"))
+        screenshot("bar")
     }
 
     @Test
     fun barFollowsTheRotation() {
         startBar()
-        waitForBar { true }
+        waitForHalfWidth()
+        // Over another app: when Overlay Battery Bar itself is open, its screen also starts the bar again.
+        // Not over Android's settings, because these hide everything that is shown over them.
+        device.executeShellCommand("am start -W -n ${instrumentation.context.packageName}/${LinkActivity::class.java.name} -d $PRIVACY_POLICY")
+        assertOpensAddress(PRIVACY_POLICY)
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("landscape")
@@ -172,6 +232,30 @@ class AcceptanceTest {
         screenshot("privacy-policy")
     }
 
+    @Test
+    fun barStaysWhenTheDeviceChanges() {
+        startBar()
+        val folded = waitForHalfWidth()
+        unfold()
+        waitForBar { it.screenWidth > folded.screenWidth && it.isHalfWidth() }
+        screenshot("unfolded")
+        fold()
+        waitForBar { it.screenWidth == folded.screenWidth && it.isHalfWidth() }
+        screenshot("folded")
+        setLanguage("ja-JP")
+        find(button("停止する"))
+        waitForHalfWidth()
+        screenshot("japanese")
+        tap(button("停止する"))
+        assertNoBar()
+    }
+
+    /** The home key works a little later and could then close the app that a test has just opened. */
+    private fun goHome() {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
+    }
+
     /** Android ignores a tap while the dialog is still opening, so a person taps again. */
     private fun answerNotificationDialog(answer: String) {
         val button = By.pkg(PERMISSIONS).text(Pattern.compile(answer))
@@ -180,11 +264,11 @@ class AcceptanceTest {
         assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
     }
 
-    private fun startBar() {
+    private fun startBar(label: String = "Start Battery Bar") {
         allowOverlay()
         device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
         openApp()
-        tap(button("Start Battery Bar"))
+        tap(button(label))
     }
 
     /** What is really drawn: nearly white rows at the top, where the app and the wallpaper are darker. */
@@ -226,7 +310,8 @@ class AcceptanceTest {
         throw AssertionError("The bar is not as expected: $bar")
     }
 
-    private fun assertHalfWidth(bar: Bar) = assertTrue("The battery is at 50%: $bar", bar.isHalfWidth())
+    /** The battery is at 50%. For a moment after the start, the bar can have another width. */
+    private fun waitForHalfWidth() = waitForBar { it.isHalfWidth() }
 
     private fun assertNoBar() {
         val end = System.currentTimeMillis() + TIMEOUT
@@ -284,13 +369,73 @@ class AcceptanceTest {
         find(selector).click()
     }
 
+    /** Closes the device with its hinge, so Android switches to the cover display. */
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
+            console.soTimeout = TIMEOUT.toInt()
+            val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
+            console.inputStream.bufferedReader().readText()
+        }
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
+            assertTrue(
+                "The display did not change after $command: ${device.displaySizeDp}, " +
+                    device.executeShellCommand("cmd device_state state"),
+                System.currentTimeMillis() < end,
+            )
+            Thread.sleep(POLL)
+        }
+        // Closing can turn the screen off.
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.waitForIdle()
+    }
+
+    /** Changes the language of the whole device, like a person does in the settings. */
+    private fun setLanguage(tag: String) {
+        val automation = instrumentation.uiAutomation
+        device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
+        automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
+        try {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", LocaleList::class.java)
+                .invoke(null, LocaleList.forLanguageTags(tag))
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+        device.waitForIdle()
+    }
+
+    /**
+     * On a busy machine, Android can ask whether to close the home app, and this covers every other screen.
+     * Only for the home app: when the tested app does not respond, the test must fail.
+     */
+    private fun letTheHomeAppContinue() {
+        if (!device.hasObject(By.text("Pixel Launcher isn't responding"))) return
+        device.findObject(By.text("Wait"))?.click()
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
-        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        val end = System.currentTimeMillis() + TIMEOUT
+        var found: UiObject2?
+        do {
+            letTheHomeAppContinue() // Android can ask at any moment.
+            found = device.wait(Until.findObject(selector), SHORT)
+        } while (found == null && System.currentTimeMillis() < end)
         assertNotNull("Not on the screen: $selector", found)
-        return found
+        return found!!
     }
 
     private fun screenshot(step: String) {
+        // The same status bar each time, so that the screenshots of two runs can be compared.
+        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         val file = output("%02d-%s.png".format(++shots, step))
@@ -326,6 +471,15 @@ class AcceptanceTest {
         private const val SETTLE = 1_500L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L
+        private const val INNER_WIDTH_DP = 600
+        private const val CONSOLE_PORT = 5554
+        private val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 1200",
+            "network -e wifi show -e level 4 -e fully true -e mobile hide",
+            "battery -e level 100 -e plugged false",
+            "notifications -e visible false",
+        )
         private const val POLL = 500L
     }
 }

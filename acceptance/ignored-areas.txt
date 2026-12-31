@@ -1,0 +1,16 @@
+# What changes by itself between two runs. The comparison with the screenshots of main ignores it.
+# <screenshot> <left> <top> <right> <bottom>, in points of the picture. "*" stands for any text, and
+# a negative number counts from the right or bottom edge.
+#
+# Icons of the status bar, and the line at the bottom that belongs to Android.
+* -130 24 9999 48
+* 0 -18 9999 9999
+# Home screen: the date, and the apps that the home app suggests. The bar is at the very top.
+barShowsTheBatteryLevelOverOtherApps-02 40 140 400 200
+barShowsTheBatteryLevelOverOtherApps-02 0 700 9999 9999
+# These pictures have twice the size.
+barFollowsTheBatteryAndComesBackAfterARestart-0 -260 40 9999 100
+barFollowsTheBatteryAndComesBackAfterARestart-0 0 250 9999 9999
+# The panel: everything but the notification of the app.
+barShowsTheBatteryLevelOverOtherApps-03 0 10 9999 270
+barShowsTheBatteryLevelOverOtherApps-03 0 505 9999 9999
