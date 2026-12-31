@@ -148,9 +148,7 @@ class AcceptanceTest {
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
-        tap(By.pkg(APP).clazz("android.widget.EditText"))
-        device.executeShellCommand("input text 50")
-        device.executeShellCommand("input keyevent KEYCODE_TAB")
+        typeChargeLimit("50")
         waitForBar { abs(it.width - 2 * before.width) <= 4 }
         screenshot("limit-50")
 
@@ -268,6 +266,18 @@ class AcceptanceTest {
     private fun goHome() {
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
+    }
+
+    /** The field can miss a tap right after the bar started. A person sees that nothing was typed and tries again. */
+    private fun typeChargeLimit(percent: String) {
+        val field = By.pkg(APP).clazz("android.widget.EditText")
+        repeat(3) {
+            tap(field)
+            device.executeShellCommand("input text $percent")
+            device.executeShellCommand("input keyevent KEYCODE_TAB")
+            if (device.wait(Until.hasObject(By.copy(field).text(percent)), SHORT)) return
+        }
+        throw AssertionError("The charge limit is not $percent: ${find(field).text}")
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
