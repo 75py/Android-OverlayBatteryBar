@@ -13,7 +13,7 @@
 * **Uses a foreground service:** Ensures the app continues to run even in the background by utilizing a foreground service.
 * **Notification for status and easy disabling:** A notification is displayed while the app is running, allowing you to quickly disable the bar display with a tap.
 * **Adapts to screen size, rounded corners, and display cutouts:** Automatically adjusts the bar's display position to fit various device screen shapes.
-* **Supports Android 5.0 (API level 21) and above:** Compatible with a wide range of Android devices.
+* **Supports Android 7.0 (API level 24) and above:** Compatible with a wide range of Android devices.
 
 ## Usage
 
