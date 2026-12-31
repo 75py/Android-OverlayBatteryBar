@@ -49,7 +49,9 @@ class AcceptanceTest {
             runCatching { screenshot("failed") }
             device.dumpWindowHierarchy(output("screen.xml"))
             output("log.txt").writeText(
-                device.executeShellCommand("logcat -d -s AgeSignal ActivityManager ActivityTaskManager AndroidRuntime"),
+                device.executeShellCommand("logcat -d -s AgeSignal ActivityManager ActivityTaskManager AndroidRuntime")
+                    // Thousands of lines about sleeping apps would push out the ones that matter.
+                    .lineSequence().filterNot { "frozen apps" in it || "freezer binder" in it }.joinToString("\n"),
             )
         }
     }
@@ -158,6 +160,9 @@ class AcceptanceTest {
 
         // The choices are still there after the app was closed.
         device.executeShellCommand("am force-stop $APP")
+        // Android is still going back to the home screen, and this can win against an app opened right away.
+        goHome()
+        Thread.sleep(2_000)
         openApp()
         find(By.pkg(APP).clazz("android.widget.EditText").text("50"))
         assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
@@ -171,7 +176,7 @@ class AcceptanceTest {
         startBar()
         waitForBar { it.top == 0 }
         device.executeShellCommand("dumpsys battery unplug")
-        device.executeShellCommand("cmd power set-mode 1")
+        turnBatterySaverOn()
         waitForBar { it.top > 20 && it.isHalfWidth() }
         screenshot("battery-saver")
         device.executeShellCommand("cmd power set-mode 0")
@@ -185,6 +190,7 @@ class AcceptanceTest {
         waitForHalfWidth()
         device.pressHome()
         device.executeShellCommand("cmd statusbar expand-notifications")
+        find(By.text("Tap to open Overlay Battery Bar."))
         tap(By.text("Overlay Battery Bar is running"))
         find(button("Stop Battery Bar"))
         screenshot("app")
@@ -254,6 +260,17 @@ class AcceptanceTest {
     private fun goHome() {
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
+    }
+
+    /** Android refuses the battery saver until it has noticed that the charger is gone. */
+    private fun turnBatterySaverOn() {
+        val end = System.currentTimeMillis() + TIMEOUT
+        do {
+            device.executeShellCommand("cmd power set-mode 1")
+            Thread.sleep(POLL)
+            if (device.executeShellCommand("settings get global low_power").trim() == "1") return
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("The battery saver did not turn on")
     }
 
     /** Android ignores a tap while the dialog is still opening, so a person taps again. */
