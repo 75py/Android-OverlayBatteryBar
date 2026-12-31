@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Starts an emulator of a foldable phone with Google Play, runs the given command and stops the emulator.
+# With ANDROID_API=<level>, it is an ordinary phone with that version of Android.
 # Usage: run-on-emulator.sh <command...>   (needs ANDROID_HOME and KVM)
 set -euo pipefail
 
 # The display service of the 36.1 and 37 images crashes over and over with a software GPU.
-image="system-images;android-36;google_apis_playstore;x86_64"
+api="${ANDROID_API:-36}"
+if [ "$api" -ge 28 ]; then flavor=google_apis_playstore; else flavor=google_apis; fi
+image="system-images;android-$api;$flavor;x86_64"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 adb="$ANDROID_HOME/platform-tools/adb"
 # avdmanager and the emulator do not agree on the default place.
@@ -34,9 +37,11 @@ hw.sensor.hinge.areas=1038-0-0-2152
 hw.sensor.hinge.fold_to_displayRegion.0.1_at_posture=1
 hw.sensor.hinge_angles_posture_definitions=0-30, 30-150, 150-180
 hw.sensor.posture_list=1, 2, 3'
-grep -vFf <(sed 's/=.*/=/' <<< "$foldable") "$config" > "$config.new" || true
-echo "$foldable" >> "$config.new"
-mv "$config.new" "$config"
+if [ "$api" = 36 ]; then
+  grep -vFf <(sed 's/=.*/=/' <<< "$foldable") "$config" > "$config.new" || true
+  echo "$foldable" >> "$config.new"
+  mv "$config.new" "$config"
+fi
 # Create the key before the emulator starts. When both create one at the same moment, the emulator
 # trusts the wrong key and stays "unauthorized".
 [ -f "$HOME/.android/adbkey" ] || "$adb" keygen "$HOME/.android/adbkey"
@@ -60,19 +65,28 @@ fi
 sleep 20
 "$adb" wait-for-device shell 'while ! service check package | grep -q ": found"; do sleep 2; done'
 "$adb" logcat -b crash -d | tail -40
+# Shortly after the start, a command can still fail for no lasting reason.
+patiently() {
+  for _ in 1 2 3 4 5; do
+    if "$adb" "$@"; then return; fi
+    echo "Failed, trying again: adb $*"
+    sleep 5
+  done
+  return 1
+}
 # The tests fold the device through the emulator's console, which asks for this token.
-"$adb" push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
-"$adb" shell chmod 644 /data/local/tmp/console-token
+patiently push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
+patiently shell chmod 644 /data/local/tmp/console-token
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-  "$adb" shell settings put global "$scale" 0
+  patiently shell settings put global "$scale" 0
 done
 # On a slow machine a tap can take long enough to count as a long press.
-"$adb" shell settings put secure long_press_timeout 5000
+patiently shell settings put secure long_press_timeout 5000
 # Lets the tests show the same status bar in every screenshot.
-"$adb" shell settings put global sysui_demo_allowed 1
-"$adb" shell settings put secure notification_badging 0
+patiently shell settings put global sysui_demo_allowed 1
+patiently shell settings put secure notification_badging 0
 # Lets the tests change the language of the device.
-"$adb" shell settings put global hidden_api_policy 1
+patiently shell settings put global hidden_api_policy 1
 if ! "$@"; then
   echo "What crashed on the device:"
   timeout 30 "$adb" logcat -b crash -d | tail -60 || true
