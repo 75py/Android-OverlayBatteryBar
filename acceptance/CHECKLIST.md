@@ -23,7 +23,7 @@
 | 5 | ホーム画面やほかのアプリに移る | バーが表示されたままになる | 自動 | `barShowsTheBatteryLevelOverOtherApps` 02 |
 | 6 | 電池の残量が変わる | バーの長さも変わる | 自動 | `barFollowsTheBatteryAndComesBackAfterARestart` 01 02 03 |
 | 7 | 「Stop Battery Bar」をタップする | バーが消える | 自動 | `barShowsTheBatteryLevelOverOtherApps` 04 |
-| 8 | 通知パネルを開く | 動作中であることを示す通知がある | 自動 | `barShowsTheBatteryLevelOverOtherApps` 03 |
+| 8 | 通知パネルを開く | 動作中であることと、タップするとアプリが開くことを示す通知がある | 自動 | `barShowsTheBatteryLevelOverOtherApps` 03 |
 | 9 | その通知をタップする | アプリが開く | 自動 | `notificationOpensTheApp` 01 |
 
 ## バーの設定
@@ -51,5 +51,5 @@
 | 18 | 画面の向きを変える | 新しい向きの幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barFollowsTheRotation` 01 02 |
 | 19 | 折りたたみ端末を開閉する | 開いた画面と閉じた画面の幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barStaysWhenTheDeviceChanges` 01 02 |
 | 20 | 使っている途中で、端末の言語を日本語に変える | アプリが日本語になり、バーは表示されたままになる | 自動 | `barStaysWhenTheDeviceChanges` 03 |
-| 21 | 日本語の設定でアプリを開く | 日本語で表示される | 自動 | `japaneseIsShown` 01 02 |
+| 21 | 日本語の設定でアプリを開く | 通知も含めて日本語で表示される | 自動 | `japaneseIsShown` 01 02 03 |
 | 22 | 画面の角が丸い端末や、カメラの切り欠きがある端末で使う | 角や切り欠きを避けて、バーが表示される | 実機 | なし |

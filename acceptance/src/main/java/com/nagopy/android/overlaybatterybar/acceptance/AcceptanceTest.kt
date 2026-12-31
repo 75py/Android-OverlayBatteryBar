@@ -211,6 +211,9 @@ class AcceptanceTest {
         waitForHalfWidth()
         find(By.text("ステータスバーの上に表示する"))
         screenshot("bar")
+        device.executeShellCommand("cmd statusbar expand-notifications")
+        find(By.text("タップするとOverlay Battery Barを開きます。"))
+        screenshot("notification")
     }
 
     @Test

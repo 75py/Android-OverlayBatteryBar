@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 module, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 before = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
 SMALL = 0.003  # A change of less than this share of the screen is listed as a small one.
+SPECKS = 4  # So few points can be drawn differently each time. A person does not see them.
 
 outputs = module / "build" / "outputs"
 only = os.environ.get("ACCEPTANCE_ONLY")  # The annotation of the tests that ran, when these are not all.
@@ -142,7 +143,10 @@ def differences():
                 changed.paste(0, tuple(box))
         if not (box := changed.getbbox()):
             continue
-        share = changed.histogram()[255] / (a.width * a.height)
+        points = changed.histogram()[255]
+        if points <= SPECKS:
+            continue
+        share = points / (a.width * a.height)
         print(f"changed: {name} {share:.4%} {box}")
         shutil.copy(old[name], report / f"before-{name}")
         # The new screen in grey, with every changed point in red.
