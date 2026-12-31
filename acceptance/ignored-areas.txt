@@ -5,9 +5,9 @@
 # Icons of the status bar, and the line at the bottom that belongs to Android.
 * -130 24 9999 48
 * 0 -18 9999 9999
-# Home screen: the date, and the apps that the home app suggests. The bar is at the very top.
-barShowsTheBatteryLevelOverOtherApps-02 40 140 400 200
-barShowsTheBatteryLevelOverOtherApps-02 0 700 9999 9999
+# Home screen: only the bar at the very top belongs to the app. The rest, such as the date, the suggested
+# apps and a frame around the selected item, belongs to Android.
+barShowsTheBatteryLevelOverOtherApps-02 0 4 9999 9999
 # These pictures have twice the size.
 # Android shows the battery level in a badge there for a moment.
 barFollowsTheBatteryAndComesBackAfterARestart-0 -260 40 9999 110
