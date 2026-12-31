@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Overlay Battery Bar</string>
     <string name="msg_running_title">Overlay Battery Bar is running</string>
-    <string name="msg_running_text">Tap to disable "Overlay Battery Bar".</string>
+    <string name="msg_running_text">Tap to open Overlay Battery Bar.</string>
     <string name="request_overlay_permisson">Allow "display over other apps"</string>
     <string name="overlay_permission_is_allowed">"display over other apps" is Allowed</string>
     <string name="overlay_permission_rationale">%s needs \"display over other apps\" permission.</string>
