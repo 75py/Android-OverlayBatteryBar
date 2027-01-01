@@ -40,4 +40,14 @@ class UserSettings(val sharedPreferences: SharedPreferences) {
         sharedPreferences.edit().putInt("batteryChargeLimit", newLimit).commit()
     }
 
+    /** At this level or below, the bar is red. 0 turns this off. */
+    @IntRange(from = 0, to = 99)
+    fun getLowBatteryLimit(): Int
+            = sharedPreferences.getInt("lowBatteryLimit", 0)
+
+    @SuppressLint("ApplySharedPref")
+    fun setLowBatteryLimit(@IntRange(from = 0, to = 99) limit: Int) {
+        sharedPreferences.edit().putInt("lowBatteryLimit", limit.coerceIn(0, 99)).commit()
+    }
+
 }

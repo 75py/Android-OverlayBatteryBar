@@ -23,8 +23,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
-    "maxBarWidth * batteryLevel / chargeLimit",
-    "maxBarWidth * 100 / chargeLimit"
+    "maxBarWidth * (batteryLevel - lowLimit) / (chargeLimit - lowLimit)",
+    "maxBarWidth * 100 / (chargeLimit - lowLimit)"
    ]
   ]
  },
@@ -67,6 +67,20 @@
     "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
     "val chargeLimit = userSettings.getBatteryChargeLimit()",
     "val chargeLimit = 100"
+   ]
+  ]
+ },
+ {
+  "id": "never-red",
+  "what": "残量が下限以下になっても、赤いバーにならない",
+  "expect": [
+   "barTurnsRedAtTheLowBatteryLimit"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "val isLow = lowLimit > 0 && batteryLevel in 0..lowLimit",
+    "val isLow = false"
    ]
   ]
  },

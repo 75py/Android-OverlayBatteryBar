@@ -163,6 +163,21 @@ class MainActivityTest {
         verify(serviceHandler, times(1)).startService()
     }
 
+    @Test
+    fun lowBatteryLimit_staysBelowTheChargeLimitWithoutLosingTheSavedValue() {
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(80)
+        `when`(userSettings.getLowBatteryLimit()).thenReturn(20)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
+        val picker = mainActivityController.get().binding.numberPickerLowBatteryLimit
+        assertEquals(20, picker.value)
+        assertEquals(79, picker.maxValue)
+
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(10)
+        mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
+        assertEquals(9, mainActivityController.get().binding.numberPickerLowBatteryLimit.value)
+        verify(userSettings, never()).setLowBatteryLimit(anyInt())
+    }
+
     private fun launchWithBarOn() {
         ShadowSettings.setCanDrawOverlays(true)
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)

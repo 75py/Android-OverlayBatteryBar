@@ -3,6 +3,10 @@ package com.nagopy.android.overlaybatterybar
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -223,6 +227,65 @@ class BatteryBarDelegateTest {
         }
     }
 
+    @Test
+    fun calculateBatteryBarPositionAndWidth_lowBatteryLimit() {
+        data class TestCase(
+            val batteryLevel: Int,
+            val chargeLimit: Int,
+            val lowLimit: Int,
+            val expectedWidth: Int,
+            val expectedRemaining: Float?,
+        )
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 100, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.showOnStatusBar()).thenReturn(true)
+        listOf(
+            TestCase(batteryLevel = 100, chargeLimit = 100, lowLimit = 20, expectedWidth = 800, expectedRemaining = null),
+            TestCase(batteryLevel = 60, chargeLimit = 100, lowLimit = 20, expectedWidth = 400, expectedRemaining = null),
+            TestCase(batteryLevel = 50, chargeLimit = 80, lowLimit = 20, expectedWidth = 400, expectedRemaining = null),
+            TestCase(batteryLevel = 21, chargeLimit = 100, lowLimit = 20, expectedWidth = 10, expectedRemaining = null),
+            TestCase(batteryLevel = 20, chargeLimit = 100, lowLimit = 20, expectedWidth = 800, expectedRemaining = 1f),
+            TestCase(batteryLevel = 5, chargeLimit = 100, lowLimit = 20, expectedWidth = 800, expectedRemaining = 0.25f),
+            TestCase(batteryLevel = 0, chargeLimit = 100, lowLimit = 20, expectedWidth = 800, expectedRemaining = 0f),
+            // Turned off
+            TestCase(batteryLevel = 0, chargeLimit = 100, lowLimit = 0, expectedWidth = 0, expectedRemaining = null),
+            // The low battery limit stays below the charge limit
+            TestCase(batteryLevel = 50, chargeLimit = 50, lowLimit = 80, expectedWidth = 800, expectedRemaining = null),
+            TestCase(batteryLevel = 49, chargeLimit = 50, lowLimit = 80, expectedWidth = 800, expectedRemaining = 1f),
+            TestCase(batteryLevel = 1, chargeLimit = 1, lowLimit = 20, expectedWidth = 800, expectedRemaining = null),
+        ).forEach {
+            `when`(userSettings.getBatteryChargeLimit()).thenReturn(it.chargeLimit)
+            `when`(userSettings.getLowBatteryLimit()).thenReturn(it.lowLimit)
+            `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(it.batteryLevel)
+
+            val result = batteryBarDelegate.calculateBatteryBarPositionAndWidth()
+
+            assertThat(it.toString(), result.position, `is`(100))
+            assertThat(it.toString(), result.width, `is`(it.expectedWidth))
+            assertThat(it.toString(), result.lowBatteryRemaining, `is`(it.expectedRemaining))
+        }
+    }
+
+    @Test
+    fun updateBatteryLevel_redOnlyWhileTheBatteryIsLow() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 0, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+        `when`(userSettings.getLowBatteryLimit()).thenReturn(20)
+        fun backgroundAt(level: Int): Drawable {
+            `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(level)
+            batteryBarDelegate.updateBatteryLevel()
+            return batteryBarDelegate.barView.view.background
+        }
+
+        assertThat((backgroundAt(60) as ColorDrawable).color, `is`(Color.WHITE))
+        assertThat((backgroundAt(5) as LayerDrawable).getDrawable(1).level, `is`(2500))
+        assertThat(batteryBarDelegate.barView.spec.width, `is`(1000))
+        assertThat((backgroundAt(21) as ColorDrawable).color, `is`(Color.WHITE))
+    }
+
     @Config(sdk = [(Build.VERSION_CODES.O)])
     @Test
     fun updateBatteryLevel_API26() {
@@ -291,6 +354,7 @@ class BatteryBarDelegateTest {
             isCutoutLeft = false
         ))
         `when`(userSettings.getBatteryChargeLimit()).thenReturn(80)
+        `when`(userSettings.getLowBatteryLimit()).thenReturn(20)
         `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(-1)
 
         batteryBarDelegate.updateBatteryLevel()

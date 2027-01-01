@@ -72,4 +72,18 @@ class UserSettingsTest {
         assertThat(userSettings.getBatteryChargeLimit(), `is`(100))
     }
 
+    @Test
+    fun lowBatteryLimit() {
+        assertThat(userSettings.getLowBatteryLimit(), `is`(0))
+
+        userSettings.setLowBatteryLimit(20)
+        assertThat(userSettings.getLowBatteryLimit(), `is`(20))
+
+        userSettings.setLowBatteryLimit(-1)
+        assertThat(userSettings.getLowBatteryLimit(), `is`(0))
+
+        userSettings.setLowBatteryLimit(100)
+        assertThat(userSettings.getLowBatteryLimit(), `is`(99))
+    }
+
 }

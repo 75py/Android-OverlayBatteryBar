@@ -9,9 +9,10 @@
 * **Customizable bar width:** You can adjust the thickness of the bar according to your preference.
 * **Option to show the bar on the status bar:**  You can choose to display the bar overlaid on the status bar.
 * **Adjustable battery charge limit:** You can set the battery charge limit by percentage.
+* **Low battery limit:** You can set a low battery limit. The bar gets shorter down to this limit. At the limit or below, it becomes a full-width red bar, where the brighter part shows how much is left. This is off by default.
 * **Automatically starts on boot:** The app automatically starts and displays the bar when the device boots.
 * **Uses a foreground service:** Ensures the app continues to run even in the background by utilizing a foreground service.
-* **Notification for status and easy disabling:** A notification is displayed while the app is running, allowing you to quickly disable the bar display with a tap.
+* **Notification for status:** A notification is displayed while the app is running, and a tap on it opens the app, where you can turn the bar off.
 * **Adapts to screen size, rounded corners, and display cutouts:** Automatically adjusts the bar's display position to fit various device screen shapes.
 * **Supports Android 7.0 (API level 24) and above:** Compatible with a wide range of Android devices.
 
@@ -22,7 +23,7 @@
 3.  Enable the battery bar using the toggle switch. On Android 13 and above, allow notifications when asked.
 4.  Customize the battery bar width using the seek bar.
 5.  Toggle the "Show on the status bar" option if desired.
-6.  Set the battery charge limit using the number picker.
+6.  Set the battery charge limit and, if desired, the low battery limit using the number pickers.
 
 The battery bar will now be displayed at the top of the screen, overlaying other applications. The app will automatically start on boot and continue running in the background.
 
@@ -34,7 +35,7 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatteryb
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person does:
 the overlay permission, the bar over other
-apps, its length at different battery levels, its thickness and position, the notification, battery saver,
+apps, its length at different battery levels, the red bar at the low battery limit, its thickness and position, the notification, battery saver,
 rotation, folding, a restart of the device, a change of the language, Japanese, the links
 and the licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the
