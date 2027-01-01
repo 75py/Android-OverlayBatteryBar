@@ -4,8 +4,10 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.LocaleList
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -95,7 +97,8 @@ class AcceptanceTest {
         goBackToTheApp()
 
         // Without the permission, the card is all that can be used.
-        assertDisabled(MAIN_SWITCH, FULL_LEVEL, LOW_LEVEL, PREVIEW_SLIDER)
+        assertDisabled(MAIN_SWITCH, FULL_LEVEL, LOW_LEVEL)
+        assertSlidersDisabled()
         screenshot("not-allowed")
         tap(By.res(APP, "button_request_overlay_permission"))
         scrollTo(SETTINGS, "Overlay Battery Bar").click()
@@ -132,7 +135,8 @@ class AcceptanceTest {
         tap(MAIN_SWITCH)
         assertNoBar()
         // The other settings do nothing now.
-        assertDisabled(FULL_LEVEL, LOW_LEVEL, THICKNESS_SLIDER, STATUS_BAR_SWITCH, PREVIEW_SLIDER)
+        assertDisabled(FULL_LEVEL, LOW_LEVEL, STATUS_BAR_SWITCH)
+        assertSlidersDisabled()
         screenshot("stopped")
     }
 
@@ -398,6 +402,23 @@ class AcceptanceTest {
         for (selector in selectors) assertFalse("$selector is enabled", find(selector).isEnabled)
     }
 
+    private fun assertSlidersDisabled() {
+        for (id in listOf(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)) {
+            assertFalse("$id is enabled", findSlider(id).isEnabled)
+        }
+    }
+
+    /** Material's sliders say that they are invisible and only their thumbs are not. UiAutomator then skips both. */
+    private fun findSlider(id: String): AccessibilityNodeInfo {
+        val end = System.currentTimeMillis() + TIMEOUT
+        do {
+            instrumentation.uiAutomation.rootInActiveWindow
+                ?.findAccessibilityNodeInfosByViewId("$APP:id/$id")?.firstOrNull()?.let { return it }
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("Not on the screen: $id")
+    }
+
     private fun waitForText(selector: BySelector, text: String) {
         val end = System.currentTimeMillis() + TIMEOUT
         var shown: String?
@@ -432,12 +453,11 @@ class AcceptanceTest {
         repeat(3) { settings.scroll(Direction.DOWN, 1f) }
     }
 
-    /** The thumb says how high the slider is. Something else with the same width says how wide it is. */
-    private fun tapSlider(slider: BySelector, percent: Int) {
-        val thumb = find(slider).visibleBounds
-        val row = find(if (slider == PREVIEW_SLIDER) PREVIEW_BAR else STATUS_BAR_SWITCH).visibleBounds
+    private fun tapSlider(id: String, percent: Int) {
+        device.waitForIdle()
+        val slider = Rect().also(findSlider(id)::getBoundsInScreen)
         val padding = (16 * screenDensity()).toInt()
-        device.click(row.left + padding + (row.width() - 2 * padding) * percent / 100, thumb.centerY())
+        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
     }
 
     /** Taps the slider. This can miss the level by a few percent, like a finger does. */
@@ -718,15 +738,13 @@ class AcceptanceTest {
         private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
         private val FULL_LEVEL = By.res(APP, "button_full_level")
         private val LOW_LEVEL = By.res(APP, "button_low_level")
-        private val FULL_LEVEL_SLIDER = slider("Show as full")
-        private val THICKNESS_SLIDER = slider("Bar thickness")
+        private const val FULL_LEVEL_SLIDER = "slider_full_level"
+        private const val LOW_LEVEL_SLIDER = "slider_low_level"
+        private const val THICKNESS_SLIDER = "slider_bar_thickness"
         private val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
         private val PREVIEW_LEGEND = By.res(APP, "preview_legend")
         private val PREVIEW_BAR = By.res(APP, "preview_bar")
-        private val PREVIEW_SLIDER = slider("Try a battery level")
-
-        /** The sliders hide themselves from other apps and only show their thumbs. */
-        private fun slider(label: String) = By.pkg(APP).clazz("android.widget.SeekBar").descStartsWith(label)
+        private const val PREVIEW_SLIDER = "slider_preview_level"
 
         /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
         private const val SMALL_SCREEN_DENSITY = 540
