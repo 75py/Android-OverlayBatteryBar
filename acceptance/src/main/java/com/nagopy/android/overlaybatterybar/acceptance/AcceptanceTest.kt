@@ -166,7 +166,7 @@ class AcceptanceTest {
         goHome()
         Thread.sleep(2_000)
         openApp()
-        find(limitField(CHARGE_LIMIT).text("50"))
+        assertTrue("The charge limit is lost", waitForLimit(CHARGE_LIMIT, "50"))
         assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
         waitForBar { it.top > 20 && it.thickness >= before.thickness + 10 && abs(it.width - it.screenWidth) <= 4 }
         screenshot("after-a-new-start")
@@ -205,7 +205,7 @@ class AcceptanceTest {
         goHome()
         Thread.sleep(2_000)
         openApp()
-        find(limitField(LOW_BATTERY_LIMIT).text("80"))
+        assertTrue("The low battery limit is lost", waitForLimit(LOW_BATTERY_LIMIT, "80"))
         waitForRedBar(2 * half.width, 50 / 80.0)
 
         typeLimit(LOW_BATTERY_LIMIT, "0")
@@ -310,19 +310,34 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
-    private fun limitField(picker: String): BySelector =
-        By.pkg(APP).clazz("android.widget.EditText").hasAncestor(By.res(APP, picker))
+    /** The pickers do not show their ids to other apps: the charge limit is on the left, the low battery limit on the right. */
+    private fun limitField(position: Int): UiObject2 {
+        val both = By.pkg(APP).clazz("android.widget.EditText")
+        find(both)
+        val fields = device.findObjects(both).sortedBy { it.visibleBounds.left }
+        assertTrue("There are not two limits: ${fields.size}", fields.size == 2)
+        return fields[position]
+    }
+
+    private fun waitForLimit(position: Int, percent: String, timeout: Long = TIMEOUT): Boolean {
+        val end = System.currentTimeMillis() + timeout
+        do {
+            // The screen can be redrawn between finding and reading.
+            if (runCatching { limitField(position).text == percent }.getOrDefault(false)) return true
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        return false
+    }
 
     /** The field can miss a tap right after the bar started. A person sees that nothing was typed and tries again. */
-    private fun typeLimit(picker: String, percent: String) {
-        val field = limitField(picker)
+    private fun typeLimit(position: Int, percent: String) {
         repeat(3) {
-            tap(field)
+            runCatching { limitField(position).click() }
             device.executeShellCommand("input text $percent")
             device.executeShellCommand("input keyevent KEYCODE_TAB")
-            if (device.wait(Until.hasObject(By.copy(field).text(percent)), SHORT)) return
+            if (waitForLimit(position, percent, SHORT)) return
         }
-        throw AssertionError("$picker is not $percent: ${find(field).text}")
+        throw AssertionError("The limit is not $percent: ${limitField(position).text}")
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
@@ -575,8 +590,8 @@ class AcceptanceTest {
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200
         private const val BRIGHT_RED = 170
-        private const val CHARGE_LIMIT = "number_picker_charge_limit"
-        private const val LOW_BATTERY_LIMIT = "number_picker_low_battery_limit"
+        private const val CHARGE_LIMIT = 0
+        private const val LOW_BATTERY_LIMIT = 1
         private const val SETTLE = 1_500L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L
