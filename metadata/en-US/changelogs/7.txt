@@ -1,0 +1,1 @@
+• Fixed a bug where the bar could disappear and not come back after battery use was restricted.

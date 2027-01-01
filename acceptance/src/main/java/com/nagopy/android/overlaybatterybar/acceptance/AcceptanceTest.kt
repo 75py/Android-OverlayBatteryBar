@@ -82,6 +82,8 @@ class AcceptanceTest {
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
         device.executeShellCommand("wm density reset")
+        device.executeShellCommand("appops set $APP RUN_ANY_IN_BACKGROUND default")
+        device.executeShellCommand("settings delete global hide_error_dialogs")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -389,6 +391,40 @@ class AcceptanceTest {
         tap(MAIN_SWITCH)
         assertNoBar()
     }
+
+    /**
+     * Android can end an app in the background and start its service again, without a person opening it.
+     * After a battery restriction, even a short one, it then keeps the service out of the foreground
+     * until the bar is on the screen.
+     */
+    @Test
+    fun barComesBackWhenAndroidRestartsTheApp() {
+        startBar()
+        waitForHalfWidth()
+        goHome()
+        // For some seconds after its screen was open, an app may do more in the background.
+        Thread.sleep(10_000)
+        device.executeShellCommand("appops set $APP RUN_ANY_IN_BACKGROUND ignore")
+        Thread.sleep(SHORT)
+        device.executeShellCommand("appops set $APP RUN_ANY_IN_BACKGROUND allow")
+
+        // The app would wait for an answer to the dialog before it ends.
+        device.executeShellCommand("settings put global hide_error_dialogs 1")
+        val before = processId()
+        device.executeShellCommand("am crash $APP")
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (processId().let { it.isEmpty() || it == before }) {
+            assertTrue("Android did not start the app again", System.currentTimeMillis() < end)
+            Thread.sleep(POLL)
+        }
+        waitForHalfWidth()
+        screenshot("bar")
+        device.executeShellCommand("cmd statusbar expand-notifications")
+        find(By.text("Overlay Battery Bar is running"))
+        screenshot("notification")
+    }
+
+    private fun processId() = device.executeShellCommand("pidof $APP").trim()
 
     /** The home key works a little later and could then close the app that a test has just opened. */
     private fun goHome() {
