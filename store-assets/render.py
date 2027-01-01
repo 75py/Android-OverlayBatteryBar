@@ -16,16 +16,16 @@ FULL = [("card setting", "full"), ("card", "preview-80")]
 SCREEN = [("phone whole", "screen")]
 PICTURES = {
     "ja-JP": [
-        ("バッテリー残量を\n画面の上にバーで表示", "ほかのアプリを使っていても見えます", APP),
-        ("残りが少ないと\n赤でお知らせ", "明るい赤が残り、暗い赤が減った分です", LOW),
-        ("80%を\n満タンとして表示", "充電を80%で止めている人に", FULL),
-        ("見え方を\n試しながら設定", "プレビューで、残量ごとの表示を確かめられます", SCREEN),
+        ("電池残量を\n細いバーで", "画面の一番上に、ずっと出ています", APP),
+        ("減ってくると\n赤くなる", "何%から赤くするかは自分で決められます", LOW),
+        ("充電を80%で\n止めてる人へ", "80%でバーがいっぱいになるようにもできます", FULL),
+        ("太さも位置も\n変えられます", "どう見えるかは、その場で試せます", SCREEN),
     ],
     "en-US": [
-        ("Your battery level,\nalways on top", "A bar at the top of the screen, over other apps", APP),
-        ("Turns red when\nthe battery is low", "Bright red is what is left, dark red is what is used", LOW),
-        ("Full at 80%,\nif you like", "For those who stop charging at 80%", FULL),
-        ("Try it while\nyou set it up", "The preview shows the bar at any battery level", SCREEN),
+        ("Battery level\nas a thin bar", "It stays at the very top of your screen", APP),
+        ("Goes red when\nyou're running low", "You pick the percentage", LOW),
+        ("Stop charging\nat 80%?", "You can make the bar full at 80%", FULL),
+        ("Make it thicker\nor move it down", "See how it looks right there", SCREEN),
     ],
 }
 
