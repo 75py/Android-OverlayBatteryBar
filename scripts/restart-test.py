@@ -84,13 +84,13 @@ def screenshot(step):
 
 
 def nodes():
-    """What is on the screen. Nothing when the dump writes no file, because the screen is still moving."""
+    """What is on the screen. Empty while the screen is still moving, because the dump writes no file then."""
     xml = shell("f=/data/local/tmp/screen.xml; rm -f $f; uiautomator dump $f > /dev/null 2>&1; cat $f 2> /dev/null; true")
     return list(ET.fromstring(xml).iter("node")) if xml.strip() else []
 
 
-def tap_in(screen, text):
-    for node in screen:
+def tap_if_shown(text, shown):
+    for node in shown:
         if node.get("text").lower() == text.lower() and node.get("enabled") == "true":
             left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
             shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
@@ -99,7 +99,16 @@ def tap_in(screen, text):
 
 
 def tap(text):
-    wait(f"{text} on the screen", lambda: tap_in(nodes(), text), 30)
+    wait(f"{text} on the screen", lambda: tap_if_shown(text, nodes()), 30)
+
+
+def leave_dialog_of_another_app():
+    """A busy emulator can say that the launcher isn't responding. That dialog darkens the bar."""
+    shown = nodes()
+    titles = [node.get("text") for node in shown if node.get("text").endswith("isn't responding")]
+    if titles and not any("Overlay Battery Bar" in title for title in titles):
+        print(f"{titles[0]}: Wait")
+        tap_if_shown("Wait", shown)
 
 
 def bar_share():
@@ -118,17 +127,6 @@ def bar_share():
 def bar_is_half():
     """The battery is at 50%. The bar leaves out the rounded corners, so it is a little shorter."""
     return 0.35 <= bar_share() <= 0.51
-
-
-def bar_is_half_over_the_home_screen():
-    """On a busy machine, Android can ask whether to close the home app, and that darkens the bar.
-    Only for the home app: when the tested app does not respond, the test must fail."""
-    if bar_is_half():
-        return True
-    screen = nodes()
-    if any(node.get("text") == "Pixel Launcher isn't responding" for node in screen):
-        tap_in(screen, "Wait")
-    return False
 
 
 def test():
@@ -167,8 +165,15 @@ def test():
     wait("the restart", restarted, 240)
     shell("wm dismiss-keyguard")
     shell("input keyevent KEYCODE_HOME")
+
+    def bar_is_back():
+        if bar_is_half():
+            return True
+        leave_dialog_of_another_app()
+        return False
+
     # Nobody opened the app after the restart.
-    wait("the bar after the restart", bar_is_half_over_the_home_screen, 120)
+    wait("the bar after the restart", bar_is_back, 120)
     screenshot("after-the-restart")
 
 
