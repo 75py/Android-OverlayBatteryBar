@@ -27,7 +27,6 @@ import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
 import org.kodein.di.android.closestDI
 import org.kodein.di.instance
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.google.android.material.slider.Slider
 import com.nagopy.android.overlaybatterybar.databinding.ActivityMainBinding
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
@@ -306,7 +305,7 @@ class MainActivity : AppCompatActivity(), DIAware {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_license -> {
-                startActivity(Intent(this, OssLicensesMenuActivity::class.java))
+                startActivity(Intent(this, LicensesActivity::class.java))
             }
             R.id.menu_privacy_policy -> openPrivacyPolicy()
         }

@@ -23,6 +23,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".LicensesActivity"
+            android:label="@string/action_license"
+            android:parentActivityName=".MainActivity" />
+
         <service
             android:name=".MainService"
             android:configChanges="orientation"

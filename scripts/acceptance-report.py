@@ -187,7 +187,7 @@ good = not problems and bool(expected)
 print("\n".join([f"{'✅' if good else '❌'} {passed.total()} of {expected.total()} tests passed.", *problems, "", *rows, ""]))
 people = sum("👤" in line for line in checklist)
 page = [
-    f"# 受け入れ試験の結果{' (Android API ' + os.environ.get('ANDROID_API', '') + ')' if only else ''}",
+    f"# 受け入れ試験の結果: {'F-Droid版' if os.environ['ACCEPTANCE_FLAVOR'] == 'foss' else 'Play版'}{' (Android API ' + os.environ.get('ANDROID_API', '') + ')' if only else ''}",
     "",
     f"{'✅ 合格' if good else '❌ 不合格'}: {expected.total()}件の試験のうち{passed.total()}件が成功しました。"
     + (f"👤の{people}項目は自動では試せません。" if people else ""),

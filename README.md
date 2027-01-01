@@ -43,9 +43,18 @@ This is the bar with 80% for "Show as full" and 20% for "Turn red when low":
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatterybar
 
+The code builds two versions. They can be installed side by side, and each has its own settings.
+
+| Flavor | For | Package | Difference |
+| --- | --- | --- | --- |
+| `play` | Google Play | `com.nagopy.android.overlaybatterybar` | Has the [age signal](#age-signal-california), which needs libraries of Google that are not open source |
+| `foss` | F-Droid and [GitHub Releases](https://github.com/75py/Android-OverlayBatteryBar/releases) | `com.nagopy.android.overlaybatterybar.foss` | Only open source libraries. `scripts/check-foss-apk.sh` checks that |
+
+The `foss` version is not published yet. [docs/fdroid-release.md](docs/fdroid-release.md) (in Japanese) has the steps.
+
 ## Acceptance tests
 
-`acceptance/` drives the release build on an emulator with Google Play, the way a person does:
+`acceptance/` drives the release builds of both versions on an emulator with Google Play, the way a person does:
 the overlay permission, the bar over other
 apps, its length at different battery levels, the red bar when the battery is low, the preview of the settings, its thickness and position, the notification, battery saver,
 rotation, folding, a restart of the device, a change of the language, Japanese, the links
@@ -87,21 +96,28 @@ Libraries can add the permission without anyone noticing, so the acceptance test
 `scripts/check-no-internet.sh` on the release build and fail when it is there.
 Only the separate test app in `acceptance/` has it, to fold the emulator. That app is never published.
 
+## Open source licenses
+
+[Licensee](https://github.com/cashapp/licensee) writes the list of libraries for the license screen during the
+build, so the list needs no care when a library changes. The build fails when a library brings a license that
+`app/build.gradle` does not allow yet.
+
 ## Age signal (California)
 
-This app asks Google Play for the user's age range at launch, because California's
+The version for Google Play asks Google Play for the user's age range at launch, because California's
 [Digital Age Assurance Act](https://california.public.law/codes/civil_code_section_1798.501)
 requires every app developer to do so from January 1, 2027. The app behaves the same for all ages:
 the answer is discarded, and is never stored or sent. Where Google Play does not report mandatory
 sharing, nothing beyond that check is requested, and any failure is ignored.
 
-- **Where:** `AgeSignal.kt`, called once from `MainActivity.kt`, and the
+- **Where:** `app/src/play/.../AgeSignal.kt`, called once from `MainActivity.kt`, and the
   `com.google.android.play:age-signals` dependency. Nothing else depends on them.
+  The `foss` version has an empty function in its place.
 - **Review:** whenever the target SDK is raised, at least once a year. Check the
   [regions](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections)
   and the [library release notes](https://developer.android.com/google/play/age-signals/release-notes).
   Last reviewed: 2026-12-29 (library 0.0.6).
-- **Remove:** if the law no longer applies, delete `AgeSignal.kt`, `AgeSignalTest.kt`, the call, the dependency, and
+- **Remove:** if the law no longer applies, delete both files named `AgeSignal.kt`, `AgeSignalTest.kt`, the call, the dependency, and
   this section.
 
 ## License
