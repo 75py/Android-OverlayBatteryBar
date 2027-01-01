@@ -74,6 +74,12 @@ metadata/ja-JP/changelogs/<versionCode>.txt
 metadata/en-US/changelogs/<versionCode>.txt
 ```
 
+## Store listing
+
+`metadata/<language>/` also holds the title, the descriptions and the phone screenshots of the Google Play
+page, in the layout of fastlane. [store-assets/](store-assets/README.md) draws the screenshots from the code.
+Change them together with the screen that they show.
+
 ## No network access
 
 Overlay Battery Bar must not have the `INTERNET` permission, so it cannot connect to the network by itself.

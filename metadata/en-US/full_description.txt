@@ -1,0 +1,20 @@
+Overlay Battery Bar shows your battery level as a bar at the top of the screen, so you can see it at a glance while you use other apps.
+
+Features
+- Battery level as a bar
+The length of the bar follows your battery level. You can choose how thick it is and whether it overlaps the status bar.
+- Turns red when the battery is low
+At a level you choose or below, the bar turns red. The bright part is what is left, and the dark part is what is used. This is off by default.
+- Full at the level you choose
+If you stop charging at 80%, the bar can have its full width at 80%.
+Note: this only changes the bar. It does not change the charging settings of Android.
+- Preview
+The preview in the settings shows how the bar looks at any battery level.
+
+How to use
+1. Open the app and allow it to display over other apps.
+2. Turn on "Show battery bar".
+The bar comes back by itself after a restart.
+
+This app is open source. The source code is on GitHub:
+https://github.com/75py/Android-OverlayBatteryBar
