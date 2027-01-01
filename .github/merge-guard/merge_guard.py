@@ -163,6 +163,17 @@ def only_dependabot(pull, commits):
         (c["author"] or {}).get("login") == DEPENDABOT and c["commit"]["verification"]["verified"] for c in commits)
 
 
+def small_update(messages, files):
+    """Whether Dependabot's own notes say that every library got a minor or patch update. Actions may also be major,
+    because they never reach the app and the tests run with them."""
+    if all(file["filename"].startswith(".github/workflows/") for file in files):
+        return True
+    text = "\n".join(messages)
+    libraries = len(re.findall(r"^- dependency-name:", text, re.M))
+    small = len(re.findall(r"^  update-type: version-update:semver-(?:minor|patch)$", text, re.M))
+    return 0 < libraries == small
+
+
 def finish(result, lines):
     titles = {"not-ready": "Not ready", "owner": "The owner decides", "auto": "No approval needed"}
     text = f"## {titles[result]}\n\n" + "\n".join(f"- {line}" for line in lines) + "\n"
@@ -195,7 +206,8 @@ def main():
         finish("not-ready", ["There is a newer commit. Its own run decides."])
     if pull["base"]["ref"] != main_branch:
         finish("not-ready", [f"This does not go into `{main_branch}`. Re-run this after changing the base branch."])
-    dependabot = only_dependabot(pull, pages(f"repos/{repo}/pulls/{number}/commits"))
+    commits = pages(f"repos/{repo}/pulls/{number}/commits")
+    dependabot = only_dependabot(pull, commits)
 
     required = {check["context"] for rule in api(f"repos/{repo}/rules/branches/{main_branch}")
                 if rule["type"] == "required_status_checks"
@@ -226,11 +238,11 @@ def main():
         reasons.append("Codex did not review the newest commit")
     if not dependabot and pull["user"]["login"] != pull["base"]["repo"]["owner"]["login"]:
         reasons.append("it comes from someone else")
-    if dependabot and "major" in pull["head"]["ref"]:
-        reasons.append("a major version of a library")
     files = pages(f"repos/{repo}/pulls/{number}/files")
     if len(files) != pull["changed_files"]:
         reasons.append("too many files to check")
+    if dependabot and not small_update([c["commit"]["message"] for c in commits], files):
+        reasons.append("a major version of a library, or an update of unknown size")
     reasons += file_reasons(files, dependabot)
     if reasons:
         finish("owner", reasons)

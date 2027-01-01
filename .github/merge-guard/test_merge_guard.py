@@ -1,6 +1,6 @@
 import unittest
 
-from merge_guard import codex_done, file_reasons, run_result, thread_result
+from merge_guard import codex_done, file_reasons, run_result, small_update, thread_result
 
 
 def changed(path, deletions=0, patch="+ok()", status="modified"):
@@ -44,6 +44,16 @@ class Files(unittest.TestCase):
     def test_dependabot_may_change_versions_only(self):
         self.assertFalse(self.owner(changed("app/build.gradle", 1), changed(".github/workflows/test.yml", 1), dependabot=True))
         self.assertTrue(self.owner(changed("app/src/main/AndroidManifest.xml"), dependabot=True))
+
+    def test_a_major_library_needs_the_owner_whatever_the_branch_is_called(self):
+        def note(*sizes):
+            return ["\n".join(f"- dependency-name: a{i}\n  update-type: version-update:semver-{s}" for i, s in enumerate(sizes))]
+        library, action = [changed("app/build.gradle")], [changed(".github/workflows/test.yml")]
+        self.assertTrue(small_update(note("minor", "patch"), library))
+        self.assertFalse(small_update(note("minor", "major"), library))
+        self.assertFalse(small_update(["- dependency-name: a"], library))
+        self.assertFalse(small_update(["Bump a"], library))
+        self.assertTrue(small_update(note("major"), action))
 
 
 class Runs(unittest.TestCase):
