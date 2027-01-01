@@ -238,8 +238,12 @@ class AcceptanceTest {
         setPreviewLevel(0)
         assertFalse("The preview is red", device.hasObject(PREVIEW_LEGEND))
         tap(LOW_LEVEL)
+        find(OK)
+        device.waitForIdle()
+        Thread.sleep(SETTLE) // A dialog that is still opening can ignore a tap.
         // The picker shows a 1 below the chosen 0. A tap on it chooses it.
         tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
         Thread.sleep(SHORT / 2) // It still turns.
         screenshot("dialog")
         tap(OK)
