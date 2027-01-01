@@ -2,7 +2,7 @@
 
 **Android-OverlayBatteryBar** is an Android application that displays a battery level bar at the top of the screen, overlaying other applications.
 
-<img src="screenshot-1.png" width="270" height="480"> <img src="screenshot-2.png" width="270" height="480">
+<img src="screenshot-1.png" alt="The settings and the preview at 50% battery" width="270"> <img src="screenshot-2.png" alt="The preview at 10% battery, with a red bar" width="270">
 
 ## Key Features
 * **Displays a battery level bar at the top of the screen:** Allows you to visually check the battery level at all times by displaying a bar at the top of the screen.
