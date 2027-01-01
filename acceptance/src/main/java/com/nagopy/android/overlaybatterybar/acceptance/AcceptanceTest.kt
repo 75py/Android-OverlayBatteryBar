@@ -101,8 +101,9 @@ class AcceptanceTest {
         assertSlidersDisabled()
         screenshot("not-allowed")
         tap(By.res(APP, "button_request_overlay_permission"))
-        scrollTo(SETTINGS, "Overlay Battery Bar").click()
-        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        // Android 7 opens the page of the app and not the list of apps.
+        if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Overlay Battery Bar").click()
+        tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
         screenshot("settings")
         goBackToTheApp()
         assertTrue("The card is still there", device.wait(Until.gone(By.res(APP, "permission_card")), TIMEOUT))
@@ -122,7 +123,7 @@ class AcceptanceTest {
         screenshot("bar")
 
         device.pressHome()
-        find(By.pkg("com.google.android.apps.nexuslauncher"))
+        find(By.pkg(device.launcherPackageName))
         waitForHalfWidth()
         screenshot("over-the-home-screen")
 
@@ -207,7 +208,7 @@ class AcceptanceTest {
         screenshot("below-the-limit")
 
         goHome()
-        find(By.pkg("com.google.android.apps.nexuslauncher"))
+        find(By.pkg(device.launcherPackageName))
         waitForRedBar(2 * half.width, 50 / 80.0)
         screenshot("over-the-home-screen")
 
@@ -226,12 +227,15 @@ class AcceptanceTest {
     }
 
     /** The settings are higher than the screen there, so they have to scroll. */
+    @OldestAndroid
     @Test
     fun settingsCanBeChangedInLandscape() {
         startBar()
         waitForHalfWidth()
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        find(By.pkg(APP).desc("More"))
+        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("top")
         scrollSettingsToTheEnd()
         find(STATUS_BAR_SWITCH)
@@ -296,6 +300,7 @@ class AcceptanceTest {
     }
 
     /** Then the status bar has an opaque background that would hide the bar. */
+    @OldestAndroid
     @Test
     fun barMovesBelowTheStatusBarInBatterySaver() {
         startBar()
@@ -337,6 +342,7 @@ class AcceptanceTest {
         screenshot("notification")
     }
 
+    @OldestAndroid
     @Test
     fun barFollowsTheRotation() {
         startBar()
@@ -757,6 +763,7 @@ class AcceptanceTest {
 
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         private const val SETTINGS = "com.android.settings"
+        private val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
         private val OK = By.res("android:id/button1")
         private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
@@ -793,5 +800,5 @@ class AcceptanceTest {
     }
 }
 
-/** The test also runs on the oldest Android that the emulator can start. The others run on Android 17 only. */
+/** The test also runs on Android 7.0, the oldest one that the app supports, and 8.0. The others run on Android 17 only. */
 annotation class OldestAndroid

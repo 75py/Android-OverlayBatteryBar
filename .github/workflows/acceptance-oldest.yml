@@ -1,4 +1,4 @@
-# Runs the main acceptance tests on the oldest Android that the emulator can start. The results are
+# Runs the main acceptance tests on Android 7.0, the oldest one that the app supports, and on 8.0. The results are
 # in the acceptance-results-oldest branch. The full tests on Android 17 are in acceptance.yml.
 name: Acceptance tests on the oldest Android
 
@@ -22,7 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [play, foss]
+        # Android 8.0 stays because it once had a bug of its own: it reports a new overlay permission late.
+        # The two versions of the app share nearly everything, and both run on Android 17 in full.
+        include:
+          - { flavor: play, api: '24' }
+          - { flavor: foss, api: '26' }
     env:
       FLAVOR: ${{ matrix.flavor }}
       ACCEPTANCE_FLAVOR: ${{ matrix.flavor }}
@@ -38,7 +42,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Run the acceptance tests
-        uses: 75py/android-acceptance@555eeddd4edc5c89118e59bbeee010271087f58e # main
+        uses: 75py/android-acceptance@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           build: |
             name=${FLAVOR^}Acceptance
@@ -46,7 +50,7 @@ jobs:
           test: |
             adb emu power capacity 50
             ./gradlew ":acceptance:connected${FLAVOR^}AcceptanceAndroidTest" --console=plain -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.overlaybatterybar.acceptance.OldestAndroid
-          android-api: '26'
+          android-api: ${{ matrix.api }}
           only: OldestAndroid
           # On a slow machine a tap can take long enough to count as a long press.
           long-press-timeout: '5000'
@@ -76,6 +80,6 @@ jobs:
     concurrency:
       group: acceptance-results-oldest
     steps:
-      - uses: 75py/android-acceptance/publish@555eeddd4edc5c89118e59bbeee010271087f58e # main
+      - uses: 75py/android-acceptance/publish@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           name: acceptance-results-oldest
