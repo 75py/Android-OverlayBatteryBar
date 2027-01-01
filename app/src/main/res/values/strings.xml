@@ -8,10 +8,19 @@
     <string name="grant_overlay_permission">Grant permission</string>
     <string name="switch_battery_bar_on">Stop Battery Bar</string>
     <string name="switch_battery_bar_off">Start Battery Bar</string>
+    <string name="section_settings">Settings</string>
+    <string name="bar_thickness">Bar thickness</string>
     <string name="show_on_status_bar">Show on the status bar</string>
     <string name="battery_charge_limit">Battery Charge Limit (%)</string>
+    <string name="battery_charge_limit_description" formatted="false">At this level, the bar reaches full width. If you stop charging at 80%, set it to 80.</string>
     <string name="low_battery_limit">Low Battery Limit (%)</string>
-    <string name="low_battery_limit_description">At the low battery limit or below, the bar turns red. Set it to 0 to turn this off.</string>
+    <string name="low_battery_limit_description">At this level or below, the bar turns red. Set it to 0 to turn this off.</string>
+    <string name="preview_title">Preview: battery at %d%%</string>
+    <string name="preview_hint">Move the slider to see the bar at other battery levels.</string>
+    <string name="preview_low">At or below the low battery limit of %d%%, so the bar is red. Bright red is what is left, dark red is what is used.</string>
+    <string name="preview_full">At or above the charge limit of %d%%, so the bar has its full width.</string>
+    <string name="preview_between_limits">Between the low battery limit of %1$d%% and the charge limit of %2$d%%, so the bar has %3$d%% of its full width.</string>
+    <string name="preview_below_charge_limit">Below the charge limit of %1$d%%, so the bar has %2$d%% of its full width.</string>
     <string name="action_more" translatable="false">More</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>

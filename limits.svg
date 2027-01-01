@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="290" viewBox="0 0 720 290" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+  <title>The bar at different battery levels</title>
+  <rect width="720" height="290" fill="#fff"/>
+  <text x="20" y="32" font-size="16" font-weight="bold" fill="#222">Charge limit 80%, low battery limit 20%</text>
+  <text x="62" y="66" text-anchor="end" font-weight="bold" fill="#222">100%</text><rect x="76" y="50" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="56" width="300" height="10" fill="#fff"/>
+  <text x="404" y="66" fill="#555">Full width at 80% or above</text>
+  <text x="62" y="99" text-anchor="end" font-weight="bold" fill="#222">80%</text><rect x="76" y="83" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="89" width="300" height="10" fill="#fff"/>
+  <text x="62" y="132" text-anchor="end" font-weight="bold" fill="#222">50%</text><rect x="76" y="116" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="122" width="150" height="10" fill="#fff"/>
+  <text x="404" y="132" fill="#555">Half: midway between 20% and 80%</text>
+  <text x="62" y="165" text-anchor="end" font-weight="bold" fill="#222">30%</text><rect x="76" y="149" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="155" width="50" height="10" fill="#fff"/>
+  <text x="404" y="165" fill="#555">Gets shorter toward 20%</text>
+  <text x="62" y="198" text-anchor="end" font-weight="bold" fill="#222">20%</text><rect x="76" y="182" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="188" width="300" height="10" fill="#FF3B30"/>
+  <text x="404" y="198" fill="#555">Full-width red at 20% or below</text>
+  <text x="62" y="231" text-anchor="end" font-weight="bold" fill="#222">10%</text><rect x="76" y="215" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="221" width="300" height="10" fill="#8B0000"/>
+  <rect x="82" y="221" width="150" height="10" fill="#FF3B30"/>
+  <text x="404" y="231" fill="#555">Bright red is left, dark red is used</text>
+  <text x="62" y="264" text-anchor="end" font-weight="bold" fill="#222">0%</text><rect x="76" y="248" width="312" height="22" rx="3" fill="#303F9F"/>
+  <rect x="82" y="254" width="300" height="10" fill="#8B0000"/>
+</svg>

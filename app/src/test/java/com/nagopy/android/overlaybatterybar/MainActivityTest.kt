@@ -6,6 +6,7 @@ import android.widget.Switch
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -168,13 +169,13 @@ class MainActivityTest {
         `when`(userSettings.getBatteryChargeLimit()).thenReturn(80)
         `when`(userSettings.getLowBatteryLimit()).thenReturn(20)
         mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
-        val picker = mainActivityController.get().binding.numberPickerLowBatteryLimit
+        val picker = mainActivityController.get().binding.settings.numberPickerLowBatteryLimit
         assertEquals(20, picker.value)
         assertEquals(79, picker.maxValue)
 
         `when`(userSettings.getBatteryChargeLimit()).thenReturn(10)
         mainActivityController = Robolectric.buildActivity(MainActivity::class.java).create()
-        assertEquals(9, mainActivityController.get().binding.numberPickerLowBatteryLimit.value)
+        assertEquals(9, mainActivityController.get().binding.settings.numberPickerLowBatteryLimit.value)
         verify(userSettings, never()).setLowBatteryLimit(anyInt())
     }
 
@@ -192,4 +193,38 @@ class MainActivityTest {
     private fun requestedPermissions(): List<String>? =
         shadowOf(mainActivityController.get()).lastRequestedPermission?.requestedPermissions?.toList()
 
+
+    @Test
+    fun preview_followsTheSettingsAndTheSlider() {
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(80)
+        `when`(userSettings.getLowBatteryLimit()).thenReturn(20)
+        val preview = Robolectric.buildActivity(MainActivity::class.java).create().get().binding.preview
+
+        for ((level, expected) in listOf(
+            0 to "At or below the low battery limit of 20%",
+            20 to "At or below the low battery limit of 20%",
+            21 to "the bar has 1% of its full width",
+            50 to "Between the low battery limit of 20% and the charge limit of 80%, so the bar has 50%",
+            80 to "At or above the charge limit of 80%",
+            100 to "At or above the charge limit of 80%",
+        )) {
+            preview.seekbarPreviewLevel.progress = level
+            assertEquals("Preview: battery at $level%", preview.previewTitle.text.toString())
+            val explanation = preview.previewExplanation.text.toString()
+            assertTrue("$level: $explanation", expected in explanation)
+        }
+    }
+
+    @Test
+    fun preview_withoutALowBatteryLimit() {
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+        val preview = Robolectric.buildActivity(MainActivity::class.java).create().get().binding.preview
+
+        preview.seekbarPreviewLevel.progress = 30
+
+        assertEquals(
+            "Below the charge limit of 100%, so the bar has 30% of its full width.",
+            preview.previewExplanation.text.toString(),
+        )
+    }
 }

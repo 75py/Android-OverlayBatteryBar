@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/preview_background"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/margin_small"
+        android:paddingEnd="@dimen/margin"
+        android:paddingStart="@dimen/margin"
+        android:paddingTop="@dimen/margin_small">
+
+        <TextView
+            android:id="@+id/preview_title"
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <com.nagopy.android.overlaybatterybar.BatteryBarPreviewView
+            android:id="@+id/preview_bar"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:layout_marginTop="@dimen/margin_small"
+            android:background="@color/colorPrimaryDark"
+            android:padding="8dp" />
+
+        <TextView
+            android:id="@+id/preview_explanation"
+            style="@style/SettingDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minLines="2" />
+
+        <SeekBar
+            android:id="@+id/seekbar_preview_level"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:contentDescription="@string/preview_hint"
+            android:max="100" />
+
+        <TextView
+            style="@style/SettingDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/preview_hint" />
+    </LinearLayout>
+</layout>

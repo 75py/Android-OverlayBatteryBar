@@ -79,6 +79,7 @@ class AcceptanceTest {
         device.executeShellCommand("cmd power set-mode 0")
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
+        device.executeShellCommand("wm density reset")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -222,19 +223,68 @@ class AcceptanceTest {
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("top")
-        // A swipe from the bottom edge would leave the app. One over a picker would turn that picker,
-        // so this stays on the right, where nothing else reacts to a swipe.
-        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
-        val bounds = settings.visibleBounds
-        settings.setGestureMargins(bounds.width() * 3 / 4, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
-        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
-        find(By.pkg(APP).text("At the low battery limit or below, the bar turns red. Set it to 0 to turn this off."))
+        scrollSettingsToTheEnd()
+        find(By.pkg(APP).text(LOW_BATTERY_LIMIT_NOTE))
         assertTrue("The limit is not 0", waitForLimit(LOW_BATTERY_LIMIT, "0"))
+        find(By.pkg(APP).textStartsWith("Below the charge limit of 100%"))
         // Both pickers show a 1 below the chosen number. A tap on it chooses it.
         val next = By.pkg(APP).clazz("android.widget.Button").text("1")
         find(next)
         device.findObjects(next).maxBy { it.visibleBounds.left }.click()
         assertTrue("The low battery limit did not change", waitForLimit(LOW_BATTERY_LIMIT, "1"))
+        // The preview is still on the screen and shows the change.
+        find(By.pkg(APP).textStartsWith("Between the low battery limit of 1% and the charge limit of 100%"))
+        find(PREVIEW_BAR)
+        screenshot("bottom")
+    }
+
+    /** The preview shows other battery levels without touching the real bar. */
+    @OldestAndroid
+    @Test
+    fun previewShowsTheBarAtOtherLevels() {
+        startBar()
+        val half = waitForHalfWidth()
+        typeLimit(LOW_BATTERY_LIMIT, "20")
+        typeLimit(CHARGE_LIMIT, "80")
+        closeKeyboard()
+
+        // The real battery is at 50%, halfway between the limits.
+        setPreviewLevel(50)
+        find(By.pkg(APP).textStartsWith("Between the low battery limit of 20% and the charge limit of 80%"))
+        assertPreview { level -> Color.WHITE to (level - 20) / 60.0 }
+        screenshot("between-the-limits")
+
+        setPreviewLevel(10)
+        find(By.pkg(APP).textStartsWith("At or below the low battery limit of 20%"))
+        assertPreview { level -> Color.RED to level / 20.0 }
+        screenshot("low")
+
+        setPreviewLevel(90)
+        find(By.pkg(APP).textStartsWith("At or above the charge limit of 80%"))
+        assertPreview { Color.WHITE to 1.0 }
+        screenshot("full")
+
+        waitForBar { abs(it.width - half.width) <= 4 }
+        assertNoRedBar()
+    }
+
+    /** There the settings scroll, and the preview stays below them. */
+    @Test
+    fun previewStaysOnASmallScreen() {
+        allowOverlay()
+        device.executeShellCommand("wm density $SMALL_SCREEN_DENSITY")
+        Thread.sleep(SHORT) // The home app starts again with the new size.
+        startBar()
+        waitForHalfWidth()
+        screenshot("top")
+        scrollSettingsToTheEnd()
+        find(By.pkg(APP).text(LOW_BATTERY_LIMIT_NOTE))
+        find(PREVIEW_BAR)
+        typeLimit(LOW_BATTERY_LIMIT, "60")
+        closeKeyboard()
+        find(By.pkg(APP).textStartsWith("At or below the low battery limit of 60%"))
+        find(PREVIEW_BAR)
+        find(By.pkg(APP).text("Move the slider to see the bar at other battery levels."))
         screenshot("bottom")
     }
 
@@ -362,6 +412,53 @@ class AcceptanceTest {
             if (waitForLimit(position, percent, SHORT)) return
         }
         throw AssertionError("The limit is not $percent: ${limitField(position).text}")
+    }
+
+    /**
+     * A swipe from the bottom edge would leave the app. One over a picker would turn that picker,
+     * so this stays on the right, where nothing else reacts to a swipe.
+     */
+    private fun scrollSettingsToTheEnd() {
+        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
+        val bounds = settings.visibleBounds
+        settings.setGestureMargins(bounds.width() * 3 / 4, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
+        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
+    }
+
+    /** It covers the preview. Without a keyboard, the back key would leave the app. */
+    private fun closeKeyboard() {
+        if ("mInputShown=true" in device.executeShellCommand("dumpsys input_method")) device.pressBack()
+        device.waitForIdle()
+    }
+
+    /** Taps the slider. This can miss the level by a few percent, like a finger does. */
+    private fun setPreviewLevel(percent: Int) {
+        val slider = find(PREVIEW_SLIDER).visibleBounds
+        val padding = (16 * instrumentation.context.resources.displayMetrics.density).toInt()
+        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (runCatching { abs(previewLevel() - percent) > 4 }.getOrDefault(true)) {
+            assertTrue("The preview is not at $percent%", System.currentTimeMillis() < end)
+            Thread.sleep(POLL)
+        }
+    }
+
+    private fun previewLevel(): Int =
+        find(By.pkg(APP).textStartsWith("Preview: battery at ")).text.filter(Char::isDigit).toInt()
+
+    /** Compares the drawn bar with the color and the share of the width that belong to the level in the title. */
+    private fun assertPreview(expected: (Int) -> Pair<Int, Double>) {
+        device.waitForIdle()
+        val (color, share) = expected(previewLevel())
+        val bounds = find(PREVIEW_BAR).visibleBounds
+        val screen = instrumentation.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(bounds.width())
+        screen.getPixels(row, 0, row.size, bounds.left, bounds.centerY(), row.size, 1)
+        val padding = (8 * instrumentation.context.resources.displayMetrics.density).toInt()
+        val drawn = row.count {
+            Color.red(it) > BRIGHT && (Color.green(it) > BRIGHT) == (color == Color.WHITE)
+        } / (row.size - 2.0 * padding)
+        assertTrue("$drawn of the preview is drawn, not $share", abs(drawn - share) < 0.02)
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
@@ -610,6 +707,13 @@ class AcceptanceTest {
         private const val APP = "com.nagopy.android.overlaybatterybar"
         private const val SETTINGS = "com.android.settings"
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
+        private const val LOW_BATTERY_LIMIT_NOTE =
+            "At this level or below, the bar turns red. Set it to 0 to turn this off."
+        private val PREVIEW_BAR = By.res(APP, "preview_bar")
+        private val PREVIEW_SLIDER = By.res(APP, "seekbar_preview_level")
+
+        /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
+        private const val SMALL_SCREEN_DENSITY = 540
         private const val TOP_ROWS = 200
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200

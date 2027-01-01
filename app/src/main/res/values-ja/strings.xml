@@ -8,9 +8,18 @@
     <string name="grant_overlay_permission">許可する</string>
     <string name="switch_battery_bar_on">停止する</string>
     <string name="switch_battery_bar_off">開始する</string>
+    <string name="section_settings">設定</string>
+    <string name="bar_thickness">バーの太さ</string>
     <string name="show_on_status_bar">ステータスバーの上に表示する</string>
     <string name="battery_charge_limit">バッテリー充電制限（%）</string>
+    <string name="battery_charge_limit_description" formatted="false">この残量で、バーが画面の端まで届きます。充電を80%で止めているなら、80にします。</string>
     <string name="low_battery_limit">電池残量の下限（%）</string>
-    <string name="low_battery_limit_description">電池の残量が下限以下になると、バーが赤くなります。0にすると、赤くなりません。</string>
+    <string name="low_battery_limit_description">この残量以下で、バーが赤くなります。0にすると、赤くなりません。</string>
+    <string name="preview_title">プレビュー: 残量が%d%%のとき</string>
+    <string name="preview_hint">つまみを動かすと、残量ごとの見え方を試せます。</string>
+    <string name="preview_low">残量の下限(%d%%)以下なので、赤くなります。明るい赤が残り、暗い赤が減った分です。</string>
+    <string name="preview_full">充電制限(%d%%)以上なので、バーは画面の端まで届きます。</string>
+    <string name="preview_between_limits">残量の下限(%1$d%%)と充電制限(%2$d%%)の間なので、バーの長さは最大の%3$d%%です。</string>
+    <string name="preview_below_charge_limit">充電制限(%1$d%%)より下なので、バーの長さは最大の%2$d%%です。</string>
     <string name="privacy_policy">プライバシーポリシー</string>
 </resources>

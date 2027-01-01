@@ -1,3 +1,4 @@
 • Added a low battery limit. At this level or below, the bar turns red across the full width, and the brighter part shows how much is left.
 • Above the limit, the length of the bar shows the level between the two limits you set.
 • The low battery limit is off (0%) by default, so nothing changes until you set it.
+• The settings now explain each option, and a preview shows the bar at any battery level.

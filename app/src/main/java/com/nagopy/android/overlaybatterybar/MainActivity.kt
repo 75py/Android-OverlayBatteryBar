@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Menu
@@ -56,37 +57,51 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         binding.root.applySystemBarPadding()
         // Keep the white battery bar visible while its settings are changed
         applyStatusBarBackground(R.color.colorPrimaryDark)
-        binding.canDrawOverlays = canDrawOverlays()
-        binding.onProgressChanged = this
-        binding.isBatteryBarEnabled = userSettings.isBatteryBarEnabled()
-        binding.batteryBarWidth = userSettings.getBatteryBarWidth()
-        binding.showOnStatusBar = userSettings.showOnStatusBar()
-        binding.batteryChargeLimit = userSettings.getBatteryChargeLimit()
+        binding.settings.canDrawOverlays = canDrawOverlays()
+        binding.settings.onProgressChanged = this
+        binding.settings.isBatteryBarEnabled = userSettings.isBatteryBarEnabled()
+        binding.settings.batteryBarWidth = userSettings.getBatteryBarWidth()
+        binding.settings.showOnStatusBar = userSettings.showOnStatusBar()
+        binding.settings.batteryChargeLimit = userSettings.getBatteryChargeLimit()
 
         val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        binding.statusBarHeight =
+        binding.settings.statusBarHeight =
                 if (resourceId > 0) {
                     resources.getDimensionPixelSize(resourceId)
                 } else {
                     32
                 }
 
-        binding.numberPickerChargeLimit.apply {
+        binding.settings.numberPickerChargeLimit.apply {
             minValue = 1
             maxValue = 100
-            value = binding.batteryChargeLimit
+            value = binding.settings.batteryChargeLimit
             setOnValueChangedListener { _, _, newVal ->
                 userSettings.setBatteryChargeLimit(newVal)
-                binding.batteryChargeLimit = newVal
+                binding.settings.batteryChargeLimit = newVal
                 showLowBatteryLimit()
+                updatePreview()
                 serviceHandler.startService()
             }
         }
         showLowBatteryLimit()
-        binding.numberPickerLowBatteryLimit.setOnValueChangedListener { _, _, newVal ->
+        binding.settings.numberPickerLowBatteryLimit.setOnValueChangedListener { _, _, newVal ->
             userSettings.setLowBatteryLimit(newVal)
+            updatePreview()
             serviceHandler.startService()
         }
+
+        binding.preview.seekbarPreviewLevel.apply {
+            // Starts with what the real bar shows. After a rotation, Android brings the chosen level back.
+            progress = getSystemService(BatteryManager::class.java)
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = updatePreview()
+                override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+            })
+        }
+        updatePreview()
 
         serviceHandler.startService()
 
@@ -105,10 +120,26 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
      * it comes back when the charge limit is only low for a moment, such as while it is scrolled.
      */
     private fun showLowBatteryLimit() {
-        binding.numberPickerLowBatteryLimit.apply {
+        binding.settings.numberPickerLowBatteryLimit.apply {
             minValue = 0
             maxValue = (userSettings.getBatteryChargeLimit() - 1).coerceAtLeast(0)
             value = userSettings.getLowBatteryLimit().coerceIn(minValue, maxValue)
+        }
+    }
+
+    /** Shows what the current settings do at the level of the slider. The real bar does not change. */
+    private fun updatePreview() {
+        val level = binding.preview.seekbarPreviewLevel.progress
+        val chargeLimit = binding.settings.numberPickerChargeLimit.value
+        val shape = BatteryBarShape(level, chargeLimit, userSettings.getLowBatteryLimit())
+        binding.preview.previewBar.shape = shape
+        binding.preview.previewTitle.text = getString(R.string.preview_title, level)
+        binding.preview.previewExplanation.text = when {
+            shape.lowBatteryRemaining != null -> getString(R.string.preview_low, shape.lowLimit)
+            level >= chargeLimit -> getString(R.string.preview_full, chargeLimit)
+            shape.lowLimit > 0 ->
+                getString(R.string.preview_between_limits, shape.lowLimit, chargeLimit, shape.width(100))
+            else -> getString(R.string.preview_below_charge_limit, chargeLimit, shape.width(100))
         }
     }
 
@@ -124,11 +155,11 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
     private fun updateOverlayPermission() {
         val canDrawOverlays = canDrawOverlays()
         Timber.d("canDrawOverlays:%s", canDrawOverlays)
-        if (canDrawOverlays && !binding.canDrawOverlays && userSettings.isBatteryBarEnabled()) {
+        if (canDrawOverlays && !binding.settings.canDrawOverlays && userSettings.isBatteryBarEnabled()) {
             // The permission was granted while the settings screen was open, so show the bar now
             serviceHandler.startService()
         }
-        binding.canDrawOverlays = canDrawOverlays
+        binding.settings.canDrawOverlays = canDrawOverlays
     }
 
     private fun canDrawOverlays() = overlayViewManager.overlayPermission().isGranted(this)
@@ -144,7 +175,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
     fun switchBatteryBar(enabled: Boolean) {
         Timber.d("switchBatteryBar %s", enabled)
         userSettings.setBatteryBarEnabled(enabled)
-        binding.isBatteryBarEnabled = enabled
+        binding.settings.isBatteryBarEnabled = enabled
         serviceHandler.startService()
         if (enabled) {
             requestNotificationPermissionIfNeeded()
@@ -168,7 +199,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
     fun switchShowOnStatusBar(enabled: Boolean) {
         Timber.d("switchShowOnStatusBar %s", enabled)
         userSettings.setShowOnStatusBar(enabled)
-        binding.showOnStatusBar = enabled
+        binding.settings.showOnStatusBar = enabled
         serviceHandler.startService()
     }
 
@@ -177,7 +208,7 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
         when (seekBar?.id) {
             R.id.seekbar_battery_bar_width -> {
                 userSettings.setBatteryBarWidth(progress)
-                binding.batteryBarWidth = progress
+                binding.settings.batteryBarWidth = progress
                 serviceHandler.startService()
             }
         }

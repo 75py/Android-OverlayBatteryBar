@@ -22,7 +22,7 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarShape.kt",
     "maxBarWidth * (batteryLevel - lowLimit) / (chargeLimit - lowLimit)",
     "maxBarWidth * 100 / (chargeLimit - lowLimit)"
    ]
@@ -78,9 +78,24 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt",
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarShape.kt",
     "val isLow = lowLimit > 0 && batteryLevel in 0..lowLimit",
     "val isLow = false"
+   ]
+  ]
+ },
+ {
+  "id": "preview-ignores-settings",
+  "what": "設定を変えても、プレビューが変わらない",
+  "expect": [
+   "settingsCanBeChangedInLandscape",
+   "previewStaysOnASmallScreen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
+    "            userSettings.setLowBatteryLimit(newVal)\n            updatePreview()",
+    "            userSettings.setLowBatteryLimit(newVal)"
    ]
   ]
  },
@@ -202,7 +217,7 @@
   "expect": [],
   "edits": [
    [
-    "app/src/main/res/layout/activity_main.xml",
+    "app/src/main/res/layout/settings.xml",
     "android:id=\"@+id/switch_battery_bar\"",
     "android:id=\"@+id/switch_battery_bar\" android:textSize=\"3sp\""
    ]

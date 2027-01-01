@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+        <variable
+            name="canDrawOverlays"
+            type="boolean" />
+
+        <import type="android.os.Build" />
+
+        <import type="android.view.View" />
+
+        <variable
+            name="isBatteryBarEnabled"
+            type="boolean" />
+
+        <variable
+            name="statusBarHeight"
+            type="int" />
+
+        <variable
+            name="batteryBarWidth"
+            type="int" />
+
+        <variable
+            name="showOnStatusBar"
+            type="boolean" />
+
+        <variable
+            name="onProgressChanged"
+            type="androidx.databinding.adapters.SeekBarBindingAdapter.OnProgressChanged" />
+
+        <variable
+            name="batteryChargeLimit"
+            type="int" />
+    </data>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/margin">
+
+            <Button
+                android:id="@+id/button_request_overlay_permisson"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/margin_small"
+                android:enabled="@{!canDrawOverlays}"
+                android:onClick="onClick"
+                android:text="@{canDrawOverlays ? @string/overlay_permission_is_allowed : @string/request_overlay_permisson}"
+                android:visibility="@{Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? View.VISIBLE : View.GONE}" />
+
+            <ToggleButton
+                android:id="@+id/switch_battery_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/margin_small"
+                android:checked="@{isBatteryBarEnabled}"
+                android:enabled="@{canDrawOverlays}"
+                android:onClick="onClick"
+                android:textOff="@string/switch_battery_bar_off"
+                android:textOn="@string/switch_battery_bar_on" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_settings"
+                android:orientation="vertical"
+                android:padding="@dimen/margin_small">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/section_settings" />
+
+                <TextView
+                    style="@style/SettingTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/seekbar_battery_bar_width"
+                    android:text="@string/bar_thickness" />
+
+                <SeekBar
+                    android:id="@+id/seekbar_battery_bar_width"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}"
+                    android:max="@{statusBarHeight}"
+                    android:onProgressChanged="@{onProgressChanged}"
+                    android:progress="@{batteryBarWidth}" />
+
+                <CheckBox
+                    android:id="@+id/checkbox_show_on_status_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin"
+                    android:checked="@{showOnStatusBar}"
+                    android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}"
+                    android:onClick="onClick"
+                    android:text="@string/show_on_status_bar" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingEnd="@dimen/margin_small"
+                        android:paddingStart="0dp">
+
+                        <TextView
+                            style="@style/SettingTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/battery_charge_limit" />
+
+                        <NumberPicker
+                            android:id="@+id/number_picker_charge_limit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}" />
+
+                        <TextView
+                            style="@style/SettingDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/battery_charge_limit_description" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingEnd="@dimen/margin_small"
+                        android:paddingStart="0dp">
+
+                        <TextView
+                            style="@style/SettingTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/low_battery_limit" />
+
+                        <NumberPicker
+                            android:id="@+id/number_picker_low_battery_limit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}" />
+
+                        <TextView
+                            style="@style/SettingDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/low_battery_limit_description" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</layout>

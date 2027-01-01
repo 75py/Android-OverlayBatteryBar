@@ -8,4 +8,14 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <style name="SectionTitle" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:textColor">@color/colorPrimary</item>
+    </style>
+
+    <style name="SettingTitle" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:layout_marginTop">@dimen/margin_small</item>
+    </style>
+
+    <style name="SettingDescription" parent="TextAppearance.AppCompat.Caption" />
+
 </resources>
