@@ -45,12 +45,15 @@
     <style name="SettingTitle" parent="Widget.AppCompat.TextView">
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
+        <!-- The longest Japanese title then fits beside its value on a screen of 360dp. -->
+        <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="SettingSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
         <item name="android:minHeight">56dp</item>
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
         <item name="android:textColor">@color/setting_text</item>
+        <item name="android:letterSpacing">0</item>
     </style>
 
     <!-- Shows the number and opens the dialog that can change it by 1%. -->
@@ -59,8 +62,8 @@
         <item name="android:minHeight">48dp</item>
         <item name="android:insetTop">8dp</item>
         <item name="android:insetBottom">8dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
         <item name="cornerRadius">8dp</item>
     </style>
 

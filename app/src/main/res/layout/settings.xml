@@ -84,8 +84,8 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingBottom="4dp"
-                    android:paddingEnd="20dp"
-                    android:paddingStart="20dp"
+                    android:paddingEnd="@dimen/margin"
+                    android:paddingStart="@dimen/margin"
                     android:paddingTop="4dp">
 
                     <LinearLayout
