@@ -83,6 +83,11 @@ class MainActivity : AppCompatActivity(), DIAware {
     }
 
     private fun setUpSettings() = binding.settings.run {
+        // For screen readers. The sliders themselves show no label.
+        for (slider in listOf(sliderFullLevel, sliderLowLevel, binding.preview.sliderPreviewLevel)) {
+            slider.setLabelFormatter { getString(R.string.level, it.roundToInt()) }
+        }
+
         buttonRequestOverlayPermission.setOnClickListener { openOverlayPermissionSettings() }
 
         switchBatteryBar.isChecked = userSettings.isBatteryBarEnabled()

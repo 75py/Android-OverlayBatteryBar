@@ -154,12 +154,12 @@ class AcceptanceTest {
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
-        tap(By.res(APP, "slider_full_level"))
+        tapSlider(FULL_LEVEL_SLIDER, 50)
         waitForText(FULL_LEVEL, "50% or more")
         waitForBar { abs(it.width - 2 * before.width) <= 4 }
         screenshot("limit-50")
 
-        tap(THICKNESS_SLIDER)
+        tapSlider(THICKNESS_SLIDER, 50)
         waitForBar { it.thickness >= before.thickness + 10 }
         screenshot("thicker")
 
@@ -432,11 +432,17 @@ class AcceptanceTest {
         repeat(3) { settings.scroll(Direction.DOWN, 1f) }
     }
 
+    /** The thumb says how high the slider is. Something else with the same width says how wide it is. */
+    private fun tapSlider(slider: BySelector, percent: Int) {
+        val thumb = find(slider).visibleBounds
+        val row = find(if (slider == PREVIEW_SLIDER) PREVIEW_BAR else STATUS_BAR_SWITCH).visibleBounds
+        val padding = (16 * screenDensity()).toInt()
+        device.click(row.left + padding + (row.width() - 2 * padding) * percent / 100, thumb.centerY())
+    }
+
     /** Taps the slider. This can miss the level by a few percent, like a finger does. */
     private fun setPreviewLevel(percent: Int) {
-        val slider = find(PREVIEW_SLIDER).visibleBounds
-        val padding = (16 * screenDensity()).toInt()
-        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
+        tapSlider(PREVIEW_SLIDER, percent)
         val end = System.currentTimeMillis() + TIMEOUT
         while (runCatching { abs(previewLevel() - percent) > 4 }.getOrDefault(true)) {
             assertTrue("The preview is not at $percent%", System.currentTimeMillis() < end)
@@ -712,11 +718,15 @@ class AcceptanceTest {
         private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
         private val FULL_LEVEL = By.res(APP, "button_full_level")
         private val LOW_LEVEL = By.res(APP, "button_low_level")
-        private val THICKNESS_SLIDER = By.res(APP, "slider_bar_thickness")
+        private val FULL_LEVEL_SLIDER = slider("Show as full")
+        private val THICKNESS_SLIDER = slider("Bar thickness")
         private val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
         private val PREVIEW_LEGEND = By.res(APP, "preview_legend")
         private val PREVIEW_BAR = By.res(APP, "preview_bar")
-        private val PREVIEW_SLIDER = By.res(APP, "slider_preview_level")
+        private val PREVIEW_SLIDER = slider("Try a battery level")
+
+        /** The sliders hide themselves from other apps and only show their thumbs. */
+        private fun slider(label: String) = By.pkg(APP).clazz("android.widget.SeekBar").descStartsWith(label)
 
         /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
         private const val SMALL_SCREEN_DENSITY = 540
