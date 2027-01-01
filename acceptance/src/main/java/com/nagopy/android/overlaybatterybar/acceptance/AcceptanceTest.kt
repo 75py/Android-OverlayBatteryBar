@@ -148,7 +148,7 @@ class AcceptanceTest {
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
-        typeChargeLimit("50")
+        typeLimit(CHARGE_LIMIT, "50")
         waitForBar { abs(it.width - 2 * before.width) <= 4 }
         screenshot("limit-50")
 
@@ -166,10 +166,76 @@ class AcceptanceTest {
         goHome()
         Thread.sleep(2_000)
         openApp()
-        find(By.pkg(APP).clazz("android.widget.EditText").text("50"))
+        assertTrue("The charge limit is lost", waitForLimit(CHARGE_LIMIT, "50"))
         assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
         waitForBar { it.top > 20 && it.thickness >= before.thickness + 10 && abs(it.width - it.screenWidth) <= 4 }
         screenshot("after-a-new-start")
+    }
+
+    /** The battery is at 50%, so the low battery limit changes around it. */
+    @OldestAndroid
+    @Test
+    fun barTurnsRedAtTheLowBatteryLimit() {
+        startBar()
+        val half = waitForHalfWidth()
+        assertNoRedBar()
+
+        // From 40% to 100%, 50% is a sixth of the way.
+        typeLimit(LOW_BATTERY_LIMIT, "40")
+        waitForBar { abs(it.width - half.width / 3) <= 4 }
+        assertNoRedBar()
+        screenshot("above-the-limit")
+
+        // At the limit, all of it is left.
+        typeLimit(LOW_BATTERY_LIMIT, "50")
+        waitForRedBar(2 * half.width, 1.0)
+        screenshot("at-the-limit")
+
+        typeLimit(LOW_BATTERY_LIMIT, "80")
+        waitForRedBar(2 * half.width, 50 / 80.0)
+        screenshot("below-the-limit")
+
+        goHome()
+        find(By.pkg("com.google.android.apps.nexuslauncher"))
+        waitForRedBar(2 * half.width, 50 / 80.0)
+        screenshot("over-the-home-screen")
+
+        // The choice is still there after the app was closed.
+        device.executeShellCommand("am force-stop $APP")
+        goHome()
+        Thread.sleep(2_000)
+        openApp()
+        assertTrue("The low battery limit is lost", waitForLimit(LOW_BATTERY_LIMIT, "80"))
+        waitForRedBar(2 * half.width, 50 / 80.0)
+
+        typeLimit(LOW_BATTERY_LIMIT, "0")
+        waitForHalfWidth()
+        assertNoRedBar()
+        screenshot("turned-off")
+    }
+
+    /** The settings are higher than the screen there, so they have to scroll. */
+    @Test
+    fun settingsCanBeChangedInLandscape() {
+        startBar()
+        waitForHalfWidth()
+        device.setOrientationLandscape()
+        waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        screenshot("top")
+        // A swipe from the bottom edge would leave the app. One over a picker would turn that picker,
+        // so this stays on the right, where nothing else reacts to a swipe.
+        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
+        val bounds = settings.visibleBounds
+        settings.setGestureMargins(bounds.width() * 3 / 4, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
+        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
+        find(By.pkg(APP).text("At the low battery limit or below, the bar turns red. Set it to 0 to turn this off."))
+        assertTrue("The limit is not 0", waitForLimit(LOW_BATTERY_LIMIT, "0"))
+        // Both pickers show a 1 below the chosen number. A tap on it chooses it.
+        val next = By.pkg(APP).clazz("android.widget.Button").text("1")
+        find(next)
+        device.findObjects(next).maxBy { it.visibleBounds.left }.click()
+        assertTrue("The low battery limit did not change", waitForLimit(LOW_BATTERY_LIMIT, "1"))
+        screenshot("bottom")
     }
 
     /** Then the status bar has an opaque background that would hide the bar. */
@@ -268,16 +334,34 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
+    /** The pickers do not show their ids to other apps: the charge limit is on the left, the low battery limit on the right. */
+    private fun limitField(position: Int): UiObject2 {
+        val both = By.pkg(APP).clazz("android.widget.EditText")
+        find(both)
+        val fields = device.findObjects(both).sortedBy { it.visibleBounds.left }
+        assertTrue("There are not two limits: ${fields.size}", fields.size == 2)
+        return fields[position]
+    }
+
+    private fun waitForLimit(position: Int, percent: String, timeout: Long = TIMEOUT): Boolean {
+        val end = System.currentTimeMillis() + timeout
+        do {
+            // The screen can be redrawn between finding and reading.
+            if (runCatching { limitField(position).text == percent }.getOrDefault(false)) return true
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        return false
+    }
+
     /** The field can miss a tap right after the bar started. A person sees that nothing was typed and tries again. */
-    private fun typeChargeLimit(percent: String) {
-        val field = By.pkg(APP).clazz("android.widget.EditText")
+    private fun typeLimit(position: Int, percent: String) {
         repeat(3) {
-            tap(field)
+            runCatching { limitField(position).click() }
             device.executeShellCommand("input text $percent")
             device.executeShellCommand("input keyevent KEYCODE_TAB")
-            if (device.wait(Until.hasObject(By.copy(field).text(percent)), SHORT)) return
+            if (waitForLimit(position, percent, SHORT)) return
         }
-        throw AssertionError("The charge limit is not $percent: ${find(field).text}")
+        throw AssertionError("The limit is not $percent: ${limitField(position).text}")
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
@@ -334,6 +418,30 @@ class AcceptanceTest {
         val thickness = widths.drop(top).takeWhile { it >= MIN_WIDTH }.size
         return Bar(top, widths[top], thickness, screen.width, screen.height)
     }
+
+    /** The third row of the screen: how many pixels are red, and how many of these are bright and come first. */
+    private fun findRed(): Pair<Int, Int> {
+        val hardware = instrumentation.uiAutomation.takeScreenshot() ?: return 0 to 0
+        val screen = hardware.copy(Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(screen.width)
+        screen.getPixels(row, 0, screen.width, 0, 2, screen.width, 1)
+        val reds = row.filter { Color.red(it) > 80 && Color.red(it) > 2 * Color.green(it) && Color.red(it) > 2 * Color.blue(it) }
+        return reds.size to reds.takeWhile { Color.red(it) > BRIGHT_RED }.size
+    }
+
+    /** The whole width is red, and the bright part on the left shows what is left. */
+    private fun waitForRedBar(width: Int, remaining: Double) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        var red: Pair<Int, Int>
+        do {
+            red = findRed()
+            if (abs(red.first - width) <= 4 && abs(red.second - width * remaining) <= 4) return
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("The red bar is not $width wide with $remaining left: $red")
+    }
+
+    private fun assertNoRedBar() = assertTrue("The bar is red: ${findRed()}", findRed().first == 0)
 
     private fun waitForBar(expected: (Bar) -> Boolean): Bar {
         val end = System.currentTimeMillis() + TIMEOUT
@@ -505,6 +613,9 @@ class AcceptanceTest {
         private const val TOP_ROWS = 200
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200
+        private const val BRIGHT_RED = 170
+        private const val CHARGE_LIMIT = 0
+        private const val LOW_BATTERY_LIMIT = 1
         private const val SETTLE = 1_500L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L

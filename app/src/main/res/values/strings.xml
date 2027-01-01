@@ -10,6 +10,8 @@
     <string name="switch_battery_bar_off">Start Battery Bar</string>
     <string name="show_on_status_bar">Show on the status bar</string>
     <string name="battery_charge_limit">Battery Charge Limit (%)</string>
+    <string name="low_battery_limit">Low Battery Limit (%)</string>
+    <string name="low_battery_limit_description">At the low battery limit or below, the bar turns red. Set it to 0 to turn this off.</string>
     <string name="action_more" translatable="false">More</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>

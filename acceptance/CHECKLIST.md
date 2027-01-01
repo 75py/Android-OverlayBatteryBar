@@ -33,23 +33,27 @@
 | 10 | 充電の上限を50%にする | 残量50%で、バーが画面の幅いっぱいになる | 自動 | `chargeLimitThicknessAndPositionCanBeChanged` 01 |
 | 11 | 太さのスライダーを動かす | バーの太さが変わる | 自動 | `chargeLimitThicknessAndPositionCanBeChanged` 02 |
 | 12 | 「Show on the status bar」をオフにする | バーがステータスバーの下に移る | 自動 | `chargeLimitThicknessAndPositionCanBeChanged` 03 |
-| 13 | アプリを終了して、もう一度開く | 変えた設定が残っている | 自動 | `chargeLimitThicknessAndPositionCanBeChanged` 04 |
+| 13 | 残量の下限を40%にする | 残量50%で、下限から充電の上限までのどこにあるかに合わせてバーが短くなる(画面の幅のほぼ6分の1)。色は白のまま | 自動 | `barTurnsRedAtTheLowBatteryLimit` 01 |
+| 14 | 残量が下限以下になる | 幅いっぱいの赤いバーになる。明るい赤が下限までの残りを、暗い赤が減った分を示す | 自動 | `barTurnsRedAtTheLowBatteryLimit` 02 03 04 |
+| 15 | 残量の下限を0%にする | 下限を使わない元の表示に戻る | 自動 | `barTurnsRedAtTheLowBatteryLimit` 05 |
+| 16 | アプリを終了して、もう一度開く | 変えた設定が残っている | 自動 | `chargeLimitThicknessAndPositionCanBeChanged` 04 |
 
 ## メニュー
 
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
-| 14 | 「Privacy policy」をタップする | プライバシーポリシーのページが開く | 自動 | `privacyPolicyAndLicensesOpen` 02 |
-| 15 | 「Open Source License」をタップする | ライセンスの一覧が開く | 自動 | `privacyPolicyAndLicensesOpen` 01 |
+| 17 | 「Privacy policy」をタップする | プライバシーポリシーのページが開く | 自動 | `privacyPolicyAndLicensesOpen` 02 |
+| 18 | 「Open Source License」をタップする | ライセンスの一覧が開く | 自動 | `privacyPolicyAndLicensesOpen` 01 |
 
 ## 端末の状態が変わったとき
 
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
-| 16 | バッテリーセーバーをオンにする | バーがステータスバーの下に移り、見えたままになる。オフにすると上端に戻る | 自動 | `barMovesBelowTheStatusBarInBatterySaver` 01 02 |
-| 17 | 端末を再起動する | アプリを開かなくても、バーが表示される | 自動 | `barFollowsTheBatteryAndComesBackAfterARestart` 04 |
-| 18 | 画面の向きを変える | 新しい向きの幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barFollowsTheRotation` 01 02 |
-| 19 | 折りたたみ端末を開閉する | 開いた画面と閉じた画面の幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barStaysWhenTheDeviceChanges` 01 02 |
-| 20 | 使っている途中で、端末の言語を日本語に変える | アプリが日本語になり、バーは表示されたままになる | 自動 | `barStaysWhenTheDeviceChanges` 03 |
-| 21 | 日本語の設定でアプリを開く | 通知も含めて日本語で表示される | 自動 | `japaneseIsShown` 01 02 03 |
-| 22 | 画面の角が丸い端末や、カメラの切り欠きがある端末で使う | 角や切り欠きを避けて、バーが表示される | 実機 | なし |
+| 19 | バッテリーセーバーをオンにする | バーがステータスバーの下に移り、見えたままになる。オフにすると上端に戻る | 自動 | `barMovesBelowTheStatusBarInBatterySaver` 01 02 |
+| 20 | 端末を再起動する | アプリを開かなくても、バーが表示される | 自動 | `barFollowsTheBatteryAndComesBackAfterARestart` 04 |
+| 21 | 画面の向きを変える | 新しい向きの幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barFollowsTheRotation` 01 02 |
+| 22 | 画面を横向きにして、設定を下までスクロールする | 一番下の説明まで見え、電池残量の下限を変えられる | 自動 | `settingsCanBeChangedInLandscape` 01 02 |
+| 23 | 折りたたみ端末を開閉する | 開いた画面と閉じた画面の幅に合わせて、バーの長さが変わる(残量50%で確認。画面の幅のほぼ半分までが正しい) | 自動 | `barStaysWhenTheDeviceChanges` 01 02 |
+| 24 | 使っている途中で、端末の言語を日本語に変える | アプリが日本語になり、バーは表示されたままになる | 自動 | `barStaysWhenTheDeviceChanges` 03 |
+| 25 | 日本語の設定でアプリを開く | 通知も含めて日本語で表示される | 自動 | `japaneseIsShown` 01 02 03 |
+| 26 | 画面の角が丸い端末や、カメラの切り欠きがある端末で使う | 角や切り欠きを避けて、バーが表示される | 実機 | なし |

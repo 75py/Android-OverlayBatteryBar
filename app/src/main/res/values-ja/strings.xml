@@ -10,5 +10,7 @@
     <string name="switch_battery_bar_off">開始する</string>
     <string name="show_on_status_bar">ステータスバーの上に表示する</string>
     <string name="battery_charge_limit">バッテリー充電制限（%）</string>
+    <string name="low_battery_limit">電池残量の下限（%）</string>
+    <string name="low_battery_limit_description">電池の残量が下限以下になると、バーが赤くなります。0にすると、赤くなりません。</string>
     <string name="privacy_policy">プライバシーポリシー</string>
 </resources>

@@ -78,8 +78,14 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             setOnValueChangedListener { _, _, newVal ->
                 userSettings.setBatteryChargeLimit(newVal)
                 binding.batteryChargeLimit = newVal
+                showLowBatteryLimit()
                 serviceHandler.startService()
             }
+        }
+        showLowBatteryLimit()
+        binding.numberPickerLowBatteryLimit.setOnValueChangedListener { _, _, newVal ->
+            userSettings.setLowBatteryLimit(newVal)
+            serviceHandler.startService()
         }
 
         serviceHandler.startService()
@@ -91,6 +97,18 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             } else if (userSettings.isBatteryBarEnabled() && !isNotificationPermissionDenied()) {
                 requestNotificationPermissionIfNeeded()
             }
+        }
+    }
+
+    /**
+     * The low battery limit is always below the charge limit. The saved value stays as it is, so that
+     * it comes back when the charge limit is only low for a moment, such as while it is scrolled.
+     */
+    private fun showLowBatteryLimit() {
+        binding.numberPickerLowBatteryLimit.apply {
+            minValue = 0
+            maxValue = (userSettings.getBatteryChargeLimit() - 1).coerceAtLeast(0)
+            value = userSettings.getLowBatteryLimit().coerceIn(minValue, maxValue)
         }
     }
 
