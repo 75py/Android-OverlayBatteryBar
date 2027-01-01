@@ -214,6 +214,24 @@ class AcceptanceTest {
         screenshot("turned-off")
     }
 
+    /** The settings are higher than the screen there, so they have to scroll. */
+    @Test
+    fun settingsCanBeChangedInLandscape() {
+        startBar()
+        waitForHalfWidth()
+        device.setOrientationLandscape()
+        waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        screenshot("top")
+        scrollTo(APP, "At the low battery limit or below, the bar turns red. Set it to 0 to turn this off.")
+        assertTrue("The limit is not 0", waitForLimit(LOW_BATTERY_LIMIT, "0"))
+        // Both pickers show a 1 below the chosen number. A tap on it chooses it.
+        val next = By.pkg(APP).clazz("android.widget.Button").text("1")
+        find(next)
+        device.findObjects(next).maxBy { it.visibleBounds.left }.click()
+        assertTrue("The low battery limit did not change", waitForLimit(LOW_BATTERY_LIMIT, "1"))
+        screenshot("bottom")
+    }
+
     /** Then the status bar has an opaque background that would hide the bar. */
     @Test
     fun barMovesBelowTheStatusBarInBatterySaver() {
