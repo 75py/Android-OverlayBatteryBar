@@ -523,12 +523,12 @@ class AcceptanceTest {
         assertTrue("$drawn of the preview is drawn, not $share", abs(drawn - share) < 0.03)
     }
 
-    /** Android refuses the battery saver until it has noticed that the charger is gone. */
     /** Android 7.0 has no command for it and follows the setting. */
     private fun setBatterySaver(mode: Int) = device.executeShellCommand(
         if (Build.VERSION.SDK_INT >= 26) "cmd power set-mode $mode" else "settings put global low_power $mode",
     )
 
+    /** Android refuses the battery saver until it has noticed that the charger is gone. */
     private fun turnBatterySaverOn() {
         val end = System.currentTimeMillis() + TIMEOUT
         do {
