@@ -21,7 +21,14 @@ env:
   ANDROID_API: 26
 
 jobs:
-  oldest:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [play, foss]
+    env:
+      FLAVOR: ${{ matrix.flavor }}
+      ACCEPTANCE_FLAVOR: ${{ matrix.flavor }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,11 +46,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build the app and the tests
-        run: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
+        run: |
+          name=${FLAVOR^}Acceptance
+          ./gradlew ":app:assemble$name" ":acceptance:assemble$name" --console=plain
       - name: Run the tests with @OldestAndroid
         run: >-
-          scripts/run-on-emulator.sh sh -c
-          '"$ANDROID_HOME/platform-tools/adb" emu power capacity 50 && ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.overlaybatterybar.acceptance.OldestAndroid'
+          scripts/run-on-emulator.sh bash -c
+          '"$ANDROID_HOME/platform-tools/adb" emu power capacity 50 && ./gradlew ":acceptance:connected${FLAVOR^}AcceptanceAndroidTest" --console=plain -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.overlaybatterybar.acceptance.OldestAndroid'
       - name: Write the report and check that every test ran
         if: always()
         env:
@@ -52,17 +61,26 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: acceptance-results-oldest
+          name: acceptance-results-oldest-${{ matrix.flavor }}
           path: acceptance-results
           if-no-files-found: error
           retention-days: 90
 
+  # The one check to look at: both versions passed.
+  oldest:
+    needs: test
+    if: ${{ always() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: '[ "${{ needs.test.result }}" = success ]'
+
   # Puts the latest results in the acceptance-results-oldest branch, where GitHub shows them as a page.
   # A separate job, because only this one may write to the repository.
   publish:
-    needs: oldest
+    needs: test
     if: >-
-      !cancelled() && needs.oldest.result != 'skipped' &&
+      !cancelled() && needs.test.result != 'skipped' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
@@ -72,7 +90,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: acceptance-results-oldest
+          pattern: acceptance-results-oldest-*
           path: results
       - name: Replace the branch with these results
         working-directory: results
@@ -81,6 +99,15 @@ jobs:
         run: |
           # Device logs, screen contents and other files stay in the artifact of the run.
           find . -type f ! -name README.md ! -name '*.png' -delete
+          mv acceptance-results-oldest-play play
+          mv acceptance-results-oldest-foss foss
+          {
+            echo "# 受け入れ試験の結果"
+            for flavor in play foss; do
+              printf '\n## [%s](%s/README.md)\n\n' "$(head -1 $flavor/README.md | sed 's/.*: //')" $flavor
+              sed -n '3,/^$/p' $flavor/README.md
+            done
+          } > README.md
           publish() {
             git add -A
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \

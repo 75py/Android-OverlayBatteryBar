@@ -358,6 +358,11 @@ class AcceptanceTest {
         openMenu("Open Source License")
         find(By.textContains("Activity"))
         screenshot("licenses")
+        tap(By.text("Activity"))
+        find(By.textContains("Apache License"))
+        screenshot("license")
+        device.pressBack()
+        find(By.text("Activity"))
         device.pressBack()
         catchLinks()
         openMenu("Privacy policy")
@@ -733,7 +738,6 @@ class AcceptanceTest {
         }
 
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
-        private const val APP = "com.nagopy.android.overlaybatterybar"
         private const val SETTINGS = "com.android.settings"
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
         private val OK = By.res("android:id/button1")
