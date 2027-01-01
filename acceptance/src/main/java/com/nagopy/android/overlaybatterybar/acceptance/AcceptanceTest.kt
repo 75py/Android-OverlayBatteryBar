@@ -222,7 +222,13 @@ class AcceptanceTest {
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("top")
-        scrollTo(APP, "At the low battery limit or below, the bar turns red. Set it to 0 to turn this off.")
+        // A swipe from the bottom edge would leave the app. One over a picker would turn that picker,
+        // so this stays on the right, where nothing else reacts to a swipe.
+        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
+        val bounds = settings.visibleBounds
+        settings.setGestureMargins(bounds.width() * 3 / 4, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
+        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
+        find(By.pkg(APP).text("At the low battery limit or below, the bar turns red. Set it to 0 to turn this off."))
         assertTrue("The limit is not 0", waitForLimit(LOW_BATTERY_LIMIT, "0"))
         // Both pickers show a 1 below the chosen number. A tap on it chooses it.
         val next = By.pkg(APP).clazz("android.widget.Button").text("1")
