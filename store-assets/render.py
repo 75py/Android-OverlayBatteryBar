@@ -16,16 +16,16 @@ FULL = [("card setting", "full"), ("card", "preview-80")]
 SCREEN = [("phone whole", "screen")]
 PICTURES = {
     "ja-JP": [
-        ("電池残量を\n細いバーで", "画面の一番上に、ずっと出ています", APP),
-        ("減ってくると\n赤くなる", "何%から赤くするかは自分で決められます", LOW),
-        ("充電を80%で\n止めてる人へ", "80%でバーがいっぱいになるようにもできます", FULL),
-        ("太さも位置も\n変えられます", "どう見えるかは、その場で試せます", SCREEN),
+        ("バッテリー残量を\n画面上部に表示", APP),
+        ("残量が少ない\nときは赤色", LOW),
+        ("充電上限\n80%に対応", FULL),
+        ("太さと位置の\n変更", SCREEN),
     ],
     "en-US": [
-        ("Battery level\nas a thin bar", "It stays at the very top of your screen", APP),
-        ("Goes red when\nyou're running low", "You pick the percentage", LOW),
-        ("Stop charging\nat 80%?", "You can make the bar full at 80%", FULL),
-        ("Make it thicker\nor move it down", "See how it looks right there", SCREEN),
+        ("Battery\nlevel bar", APP),
+        ("Red\nwhen low", LOW),
+        ("Charge limit\nsupport", FULL),
+        ("Thickness\nand position", SCREEN),
     ],
 }
 
@@ -39,10 +39,10 @@ def main():
         for language, pictures in PICTURES.items():
             output = ROOT.parent / "metadata" / language / "images/phoneScreenshots"
             output.mkdir(parents=True, exist_ok=True)
-            for number, (title, text, layers) in enumerate(pictures, 1):
+            for number, (title, layers) in enumerate(pictures, 1):
                 page.goto((ROOT / "template.html").as_uri())
                 page.evaluate("show", {
-                    "lang": language, "title": title, "text": text,
+                    "lang": language, "title": title,
                     "parts": [[kind, name and (parts / language / f"{name}.png").as_uri()] for kind, name in layers],
                 })
                 page.screenshot(path=output / f"{number}.png")

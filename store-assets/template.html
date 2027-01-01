@@ -17,19 +17,18 @@ body::before {
 }
 header { position: absolute; left: 72px; right: 60px; top: 120px; }
 h1 { font-weight: 700; font-size: 88px; line-height: 1.2; }
-p { font-weight: 500; font-size: 40px; line-height: 1.45; margin-top: 24px; color: #1F5A47; }
 :lang(en) h1 { font-size: 84px; line-height: 1.12; }
-main { position: absolute; left: 60px; right: 60px; top: 560px; }
-.card { background: #E0E1F9; top: 90px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(11, 59, 46, .28); }
+main { position: absolute; left: 60px; right: 60px; top: 430px; }
+.card { background: #E0E1F9; top: 160px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(11, 59, 46, .28); }
 .card img { display: block; width: 100%; }
 .card.setting { background: #F1EFF7; padding: 20px 24px 8px; }
 .phone {
-  position: absolute; left: 50%; transform: translateX(-50%); top: 0; width: 720px; height: 1560px;
+  position: absolute; left: 50%; transform: translateX(-50%); top: 0; width: 800px; height: 1560px;
   border: 16px solid #1B1B21; border-radius: 76px; overflow: hidden; background: #1B1B21;
   box-shadow: 0 30px 80px rgba(11, 59, 46, .38);
 }
 .phone img { display: block; width: 100%; }
-.phone.whole { width: 620px; height: auto; border-radius: 64px; }
+.phone.whole { width: 680px; height: auto; border-radius: 64px; }
 .status { height: 84px; display: flex; align-items: center; padding: 18px 48px 0; color: #fff; font-size: 30px; font-weight: 500; }
 .status span { flex: 1; }
 .status svg { height: 28px; margin-left: 12px; fill: #fff; }
@@ -39,7 +38,7 @@ main { position: absolute; left: 60px; right: 60px; top: 560px; }
 .app .picture { height: 330px; background: linear-gradient(135deg, #9FB4E8, #D9C7EE); border-radius: 28px; margin-bottom: 44px; }
 </style>
 <body>
-<header><h1></h1><p></p></header>
+<header><h1></h1></header>
 <main></main>
 <template id="over-an-app">
   <div class="phone">
@@ -56,10 +55,9 @@ main { position: absolute; left: 60px; right: 60px; top: 560px; }
   </div>
 </template>
 <script>
-window.show = async ({ lang, title, text, parts }) => {
+window.show = async ({ lang, title, parts }) => {
   document.documentElement.lang = lang;
   document.querySelector("h1").innerText = title;
-  document.querySelector("p").innerText = text;
   const main = document.querySelector("main");
   for (const [kind, source] of parts) {
     if (kind === "over-an-app") {
