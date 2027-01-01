@@ -441,6 +441,8 @@ class AcceptanceTest {
         tap(field)
         device.executeShellCommand("input text $percent")
         waitForText(field, "$percent")
+        // The dialog moves up while the keyboard opens. A tap beside it would close it without a change.
+        Thread.sleep(SETTLE)
         tap(OK)
         waitForText(level, if (percent == 0) "Off" else "$percent% or ${if (level == FULL_LEVEL) "more" else "less"}")
     }
