@@ -246,7 +246,6 @@ class AcceptanceTest {
         val half = waitForHalfWidth()
         typeLimit(LOW_BATTERY_LIMIT, "20")
         typeLimit(CHARGE_LIMIT, "80")
-        closeKeyboard()
 
         // The real battery is at 50%, halfway between the limits.
         setPreviewLevel(50)
@@ -280,8 +279,12 @@ class AcceptanceTest {
         scrollSettingsToTheEnd()
         find(By.pkg(APP).text(LOW_BATTERY_LIMIT_NOTE))
         find(PREVIEW_BAR)
+        // The keyboard takes the place of the preview, not of the setting.
+        limitField(LOW_BATTERY_LIMIT).click()
+        assertTrue("The preview is still there", device.wait(Until.gone(PREVIEW_BAR), TIMEOUT))
+        limitField(LOW_BATTERY_LIMIT)
+        screenshot("typing")
         typeLimit(LOW_BATTERY_LIMIT, "60")
-        closeKeyboard()
         find(By.pkg(APP).textStartsWith("At or below the low battery limit of 60%"))
         find(PREVIEW_BAR)
         find(By.pkg(APP).text("Move the slider to see the bar at other battery levels."))
@@ -409,7 +412,7 @@ class AcceptanceTest {
             runCatching { limitField(position).click() }
             device.executeShellCommand("input text $percent")
             device.executeShellCommand("input keyevent KEYCODE_TAB")
-            if (waitForLimit(position, percent, SHORT)) return
+            if (waitForLimit(position, percent, SHORT)) return closeKeyboard()
         }
         throw AssertionError("The limit is not $percent: ${limitField(position).text}")
     }
@@ -425,7 +428,7 @@ class AcceptanceTest {
         repeat(3) { settings.scroll(Direction.DOWN, 1f) }
     }
 
-    /** It covers the preview. Without a keyboard, the back key would leave the app. */
+    /** It covers a part of the settings. Without a keyboard, the back key would leave the app. */
     private fun closeKeyboard() {
         if ("mInputShown=true" in device.executeShellCommand("dumpsys input_method")) device.pressBack()
         device.waitForIdle()

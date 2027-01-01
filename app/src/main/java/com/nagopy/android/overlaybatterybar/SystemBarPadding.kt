@@ -12,7 +12,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 
 /**
- * Keeps the content clear of the system bars and display cutouts.
+ * Keeps the content clear of the system bars, display cutouts and the keyboard.
  * Apps that target API 35 or higher are always drawn edge-to-edge on Android 15 and later.
  */
 fun View.applySystemBarPadding() {
@@ -22,7 +22,8 @@ fun View.applySystemBarPadding() {
     val bottom = paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
         val insets = windowInsets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                WindowInsetsCompat.Type.ime()
         )
         view.updatePadding(
             left = left + insets.left,

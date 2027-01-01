@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -18,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.adapters.SeekBarBindingAdapter
 import androidx.lifecycle.Lifecycle
@@ -102,6 +104,9 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             })
         }
         updatePreview()
+        if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            hidePreviewWithoutRoom()
+        }
 
         serviceHandler.startService()
 
@@ -124,6 +129,16 @@ class MainActivity : AppCompatActivity(), SeekBarBindingAdapter.OnProgressChange
             minValue = 0
             maxValue = (userSettings.getBatteryChargeLimit() - 1).coerceAtLeast(0)
             value = userSettings.getLowBatteryLimit().coerceIn(minValue, maxValue)
+        }
+    }
+
+    /** On a small screen, the keyboard would leave no room for the setting that is being typed. */
+    private fun hidePreviewWithoutRoom() {
+        val minHeight = resources.getDimensionPixelSize(R.dimen.min_height_with_preview)
+        binding.root.addOnLayoutChangeListener { root, _, _, _, _, _, _, _, _ ->
+            val hasRoom = root.height - root.paddingTop - root.paddingBottom >= minHeight
+            // The visibility must not change in the middle of a layout
+            root.post { binding.preview.root.isVisible = hasRoom }
         }
     }
 
