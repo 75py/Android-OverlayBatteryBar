@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The color roles of Material 3, made from the color of the app icon. -->
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
+    <color name="colorPrimary">#4F5B92</color>
+    <color name="colorPrimaryContainer">#DEE1FF</color>
+    <color name="colorOnPrimaryContainer">#374379</color>
+    <color name="colorSecondaryContainer">#E0E1F9</color>
+    <color name="colorOnSecondaryContainer">#434659</color>
+    <color name="colorError">#BA1A1A</color>
+    <color name="colorErrorContainer">#FFDAD6</color>
+    <color name="colorOnErrorContainer">#410002</color>
+    <color name="colorSurface">#FBF8FF</color>
+    <color name="colorSurfaceContainer">#F1EFF7</color>
+    <color name="colorSurfaceContainerHigh">#EAE7F0</color>
+    <color name="colorOnSurface">#1B1B21</color>
+    <color name="colorOnSurfaceVariant">#46464F</color>
+    <color name="colorOutline">#767680</color>
+    <color name="colorOutlineVariant">#C7C5D0</color>
+
+    <!-- The picture of a screen in the preview. -->
+    <color name="preview_status_bar">#1B1B21</color>
+    <color name="preview_app">#8C90AB</color>
+    <color name="preview_slider_track">#BFC4E6</color>
+
+    <!-- The two parts of the bar when the battery is low. -->
+    <color name="low_battery_remaining">#FF3B30</color>
+    <color name="low_battery_used">#8B0000</color>
 </resources>

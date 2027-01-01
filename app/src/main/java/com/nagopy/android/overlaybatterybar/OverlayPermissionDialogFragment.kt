@@ -4,9 +4,9 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.os.Bundle
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nagopy.android.overlayviewmanager.OverlayPermission
 import timber.log.Timber
 
@@ -14,7 +14,7 @@ import timber.log.Timber
 class OverlayPermissionDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.app_name)
             .setMessage(getString(R.string.overlay_permission_rationale, getString(R.string.app_name)))
             .setPositiveButton(R.string.grant_overlay_permission) { _, _ ->

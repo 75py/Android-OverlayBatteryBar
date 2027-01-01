@@ -6,9 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
-import android.graphics.drawable.ClipDrawable
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -21,7 +18,6 @@ import com.nagopy.android.overlayviewmanager.OverlaySpec
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import timber.log.Timber
 import kotlin.math.max
-import kotlin.math.min
 
 class BatteryBarDelegate(
     val context: Context,
@@ -39,11 +35,7 @@ class BatteryBarDelegate(
         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
     }, OverlaySpec(height = 6, gravity = Gravity.TOP or Gravity.LEFT, allowOutsideBounds = true, alpha = 0.8f))
 
-    // What is left is bright, the rest is dark. The dark part is opaque on purpose: if the two cannot be
-    // told apart, the bar still looks like a full-width warning and not like a short bar.
-    @SuppressLint("RtlHardcoded")
-    private val remainingPart = ClipDrawable(ColorDrawable(LOW_BATTERY_COLOR), Gravity.LEFT, ClipDrawable.HORIZONTAL)
-    private val lowBatteryBackground = LayerDrawable(arrayOf(ColorDrawable(LOW_BATTERY_TRACK_COLOR), remainingPart))
+    private val lowBatteryBackground = LowBatteryDrawable(context)
 
     val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -117,14 +109,12 @@ class BatteryBarDelegate(
         }
         val batteryLevel = getCurrentBatteryLevel()
         val chargeLimit = userSettings.getBatteryChargeLimit()
-        val lowLimit = min(userSettings.getLowBatteryLimit(), chargeLimit - 1).coerceAtLeast(0)
-        // A device that cannot report its battery level returns a negative value
-        val isLow = lowLimit > 0 && batteryLevel in 0..lowLimit
-        val newWidth = if (isLow) maxBarWidth else maxBarWidth * (batteryLevel - lowLimit) / (chargeLimit - lowLimit)
+        val shape = BatteryBarShape(batteryLevel, chargeLimit, userSettings.getLowBatteryLimit())
+        val newWidth = shape.width(maxBarWidth)
         val result = BatteryBarPositionAndWidth(
             position = leftPosition,
             width = newWidth,
-            lowBatteryRemaining = if (isLow) batteryLevel.toFloat() / lowLimit else null,
+            lowBatteryRemaining = shape.lowBatteryRemaining,
         )
 
         Timber.d(
@@ -137,7 +127,7 @@ class BatteryBarDelegate(
             leftPosition,
             batteryLevel,
             chargeLimit,
-            lowLimit,
+            shape.lowLimit,
             newWidth,
             result
         )
@@ -148,7 +138,7 @@ class BatteryBarDelegate(
         val bar = calculateBatteryBarPositionAndWidth()
 
         if (bar.lowBatteryRemaining != null) {
-            remainingPart.level = (MAX_DRAWABLE_LEVEL * bar.lowBatteryRemaining).toInt()
+            lowBatteryBackground.setRemaining(bar.lowBatteryRemaining)
             barView.view.background = lowBatteryBackground
         } else {
             barView.view.setBackgroundColor(Color.WHITE)
@@ -194,13 +184,5 @@ class BatteryBarDelegate(
     }
 
     var batteryChangedCallback: ((level: Int, isCharging: Boolean) -> Unit)? = null
-
-    companion object {
-        private const val LOW_BATTERY_COLOR = 0xFFFF3B30.toInt()
-        private const val LOW_BATTERY_TRACK_COLOR = 0xFF8B0000.toInt()
-
-        /** The level at which a [ClipDrawable] shows everything. */
-        private const val MAX_DRAWABLE_LEVEL = 10_000
-    }
 
 }

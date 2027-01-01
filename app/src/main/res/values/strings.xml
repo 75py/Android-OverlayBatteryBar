@@ -2,18 +2,27 @@
     <string name="app_name" translatable="false">Overlay Battery Bar</string>
     <string name="msg_running_title">Overlay Battery Bar is running</string>
     <string name="msg_running_text">Tap to open Overlay Battery Bar.</string>
-    <string name="request_overlay_permisson">Allow "display over other apps"</string>
-    <string name="overlay_permission_is_allowed">"display over other apps" is Allowed</string>
     <string name="overlay_permission_rationale">%s needs \"display over other apps\" permission.</string>
     <string name="grant_overlay_permission">Grant permission</string>
-    <string name="switch_battery_bar_on">Stop Battery Bar</string>
-    <string name="switch_battery_bar_off">Start Battery Bar</string>
-    <string name="show_on_status_bar">Show on the status bar</string>
-    <string name="battery_charge_limit">Battery Charge Limit (%)</string>
-    <string name="low_battery_limit">Low Battery Limit (%)</string>
-    <string name="low_battery_limit_description">At the low battery limit or below, the bar turns red. Set it to 0 to turn this off.</string>
+    <string name="overlay_permission_needed">To show the bar, allow this app to display over other apps.</string>
+    <string name="show_battery_bar">Show battery bar</string>
+    <string name="show_on_status_bar">Overlap the status bar</string>
+    <string name="section_settings">Settings</string>
+    <string name="bar_thickness">Bar thickness</string>
+    <string name="full_level">Show as full</string>
+    <string name="full_level_value">%d%% or more</string>
+    <string name="low_level">Turn red when low</string>
+    <string name="low_level_value">%d%% or less</string>
+    <string name="low_level_off">Off</string>
+    <string name="level" translatable="false">%d%%</string>
+    <string name="section_preview">Preview</string>
+    <string name="preview_level">Try a battery level</string>
+    <string name="preview_remaining">Left</string>
+    <string name="preview_used">Used</string>
     <string name="action_more" translatable="false">More</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>
     <string name="action_license" translatable="false">Open Source License</string>
+    <string name="percent_sign" translatable="false">%</string>
+    <string name="preview_clock" translatable="false">12:00</string>
 </resources>

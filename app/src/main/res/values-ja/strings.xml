@@ -2,15 +2,21 @@
 <resources>
     <string name="msg_running_title">サービスを実行中です</string>
     <string name="msg_running_text">タップするとOverlay Battery Barを開きます。</string>
-    <string name="request_overlay_permisson">「他のアプリの上に重ねて表示」を許可する</string>
-    <string name="overlay_permission_is_allowed">「他のアプリの上に重ねて表示」が許可されています。</string>
     <string name="overlay_permission_rationale">%sは「他のアプリの上に重ねて表示」の許可が必要です。</string>
     <string name="grant_overlay_permission">許可する</string>
-    <string name="switch_battery_bar_on">停止する</string>
-    <string name="switch_battery_bar_off">開始する</string>
-    <string name="show_on_status_bar">ステータスバーの上に表示する</string>
-    <string name="battery_charge_limit">バッテリー充電制限（%）</string>
-    <string name="low_battery_limit">電池残量の下限（%）</string>
-    <string name="low_battery_limit_description">電池の残量が下限以下になると、バーが赤くなります。0にすると、赤くなりません。</string>
+    <string name="overlay_permission_needed">バーを表示するには、「他のアプリの上に重ねて表示」の許可が必要です。</string>
+    <string name="show_battery_bar">バッテリーバーを表示</string>
+    <string name="show_on_status_bar">ステータスバーに重ねる</string>
+    <string name="section_settings">設定</string>
+    <string name="bar_thickness">バーの太さ</string>
+    <string name="full_level">満タン表示にする残量</string>
+    <string name="full_level_value">%d%%以上</string>
+    <string name="low_level">残量が少ないときに赤くする</string>
+    <string name="low_level_value">%d%%以下</string>
+    <string name="low_level_off">オフ</string>
+    <string name="section_preview">プレビュー</string>
+    <string name="preview_level">残量を変えて試す</string>
+    <string name="preview_remaining">残り</string>
+    <string name="preview_used">減った分</string>
     <string name="privacy_policy">プライバシーポリシー</string>
 </resources>

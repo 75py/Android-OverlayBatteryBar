@@ -4,8 +4,10 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.LocaleList
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -79,6 +81,7 @@ class AcceptanceTest {
         device.executeShellCommand("cmd power set-mode 0")
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
+        device.executeShellCommand("wm density reset")
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
@@ -89,17 +92,21 @@ class AcceptanceTest {
         openApp()
         find(By.text("Overlay Battery Bar needs \"display over other apps\" permission."))
         screenshot("dialog")
-        tap(button("Grant permission"))
+        tap(OK)
+        find(By.pkg(SETTINGS))
+        goBackToTheApp()
+
+        // Without the permission, the card is all that can be used.
+        assertDisabled(MAIN_SWITCH, FULL_LEVEL, LOW_LEVEL)
+        assertSlidersDisabled()
+        screenshot("not-allowed")
+        tap(By.res(APP, "button_request_overlay_permission"))
         scrollTo(SETTINGS, "Overlay Battery Bar").click()
         tap(By.pkg(SETTINGS).text("Allow display over other apps"))
         screenshot("settings")
-        // From the settings of the app to the list of apps, and then to the app.
-        repeat(2) {
-            if (!device.hasObject(By.pkg(APP))) device.pressBack()
-            device.waitForIdle()
-        }
-        val allowed = find(button("display over other apps is Allowed"))
-        assertTrue("The button is still enabled", !allowed.isEnabled)
+        goBackToTheApp()
+        assertTrue("The card is still there", device.wait(Until.gone(By.res(APP, "permission_card")), TIMEOUT))
+        assertTrue("The switch is disabled", find(MAIN_SWITCH).isEnabled)
         screenshot("allowed")
     }
 
@@ -109,7 +116,7 @@ class AcceptanceTest {
         allowOverlay()
         openApp()
         assertNoBar()
-        tap(button("Start Battery Bar"))
+        tap(MAIN_SWITCH)
         answerNotificationDialog("Allow")
         waitForHalfWidth()
         screenshot("bar")
@@ -125,8 +132,11 @@ class AcceptanceTest {
         device.executeShellCommand("cmd statusbar collapse")
 
         openApp()
-        tap(button("Stop Battery Bar"))
+        tap(MAIN_SWITCH)
         assertNoBar()
+        // The other settings do nothing now.
+        assertDisabled(FULL_LEVEL, LOW_LEVEL, STATUS_BAR_SWITCH)
+        assertSlidersDisabled()
         screenshot("stopped")
     }
 
@@ -134,7 +144,7 @@ class AcceptanceTest {
     fun barWorksWithoutNotifications() {
         allowOverlay()
         openApp()
-        tap(button("Start Battery Bar"))
+        tap(MAIN_SWITCH)
         answerNotificationDialog("Don.t allow")
         waitForHalfWidth()
         screenshot("bar")
@@ -148,15 +158,16 @@ class AcceptanceTest {
         assertTrue("The bar is not at the top: $before", before.top == 0)
 
         // 50% of the battery with a limit of 50% is a full bar.
-        typeLimit(CHARGE_LIMIT, "50")
+        tapSlider(FULL_LEVEL_SLIDER, 50)
+        waitForText(FULL_LEVEL, "50% or more")
         waitForBar { abs(it.width - 2 * before.width) <= 4 }
         screenshot("limit-50")
 
-        tap(By.pkg(APP).clazz("android.widget.SeekBar"))
+        tapSlider(THICKNESS_SLIDER, 50)
         waitForBar { it.thickness >= before.thickness + 10 }
         screenshot("thicker")
 
-        tap(button("Show on the status bar"))
+        tap(STATUS_BAR_SWITCH)
         waitForBar { it.top > 20 }
         screenshot("below-the-status-bar")
 
@@ -166,8 +177,8 @@ class AcceptanceTest {
         goHome()
         Thread.sleep(2_000)
         openApp()
-        assertTrue("The charge limit is lost", waitForLimit(CHARGE_LIMIT, "50"))
-        assertFalse("The checkbox is on again", find(button("Show on the status bar")).isChecked)
+        waitForText(FULL_LEVEL, "50% or more")
+        assertFalse("The switch is on again", find(STATUS_BAR_SWITCH).isChecked)
         waitForBar { it.top > 20 && it.thickness >= before.thickness + 10 && abs(it.width - it.screenWidth) <= 4 }
         screenshot("after-a-new-start")
     }
@@ -181,17 +192,17 @@ class AcceptanceTest {
         assertNoRedBar()
 
         // From 40% to 100%, 50% is a sixth of the way.
-        typeLimit(LOW_BATTERY_LIMIT, "40")
+        chooseLevel(LOW_LEVEL, 40)
         waitForBar { abs(it.width - half.width / 3) <= 4 }
         assertNoRedBar()
         screenshot("above-the-limit")
 
         // At the limit, all of it is left.
-        typeLimit(LOW_BATTERY_LIMIT, "50")
+        chooseLevel(LOW_LEVEL, 50)
         waitForRedBar(2 * half.width, 1.0)
         screenshot("at-the-limit")
 
-        typeLimit(LOW_BATTERY_LIMIT, "80")
+        chooseLevel(LOW_LEVEL, 80)
         waitForRedBar(2 * half.width, 50 / 80.0)
         screenshot("below-the-limit")
 
@@ -205,10 +216,10 @@ class AcceptanceTest {
         goHome()
         Thread.sleep(2_000)
         openApp()
-        assertTrue("The low battery limit is lost", waitForLimit(LOW_BATTERY_LIMIT, "80"))
+        waitForText(LOW_LEVEL, "80% or less")
         waitForRedBar(2 * half.width, 50 / 80.0)
 
-        typeLimit(LOW_BATTERY_LIMIT, "0")
+        chooseLevel(LOW_LEVEL, 0)
         waitForHalfWidth()
         assertNoRedBar()
         screenshot("turned-off")
@@ -222,19 +233,63 @@ class AcceptanceTest {
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
         screenshot("top")
-        // A swipe from the bottom edge would leave the app. One over a picker would turn that picker,
-        // so this stays on the right, where nothing else reacts to a swipe.
-        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
-        val bounds = settings.visibleBounds
-        settings.setGestureMargins(bounds.width() * 3 / 4, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
-        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
-        find(By.pkg(APP).text("At the low battery limit or below, the bar turns red. Set it to 0 to turn this off."))
-        assertTrue("The limit is not 0", waitForLimit(LOW_BATTERY_LIMIT, "0"))
-        // Both pickers show a 1 below the chosen number. A tap on it chooses it.
-        val next = By.pkg(APP).clazz("android.widget.Button").text("1")
-        find(next)
-        device.findObjects(next).maxBy { it.visibleBounds.left }.click()
-        assertTrue("The low battery limit did not change", waitForLimit(LOW_BATTERY_LIMIT, "1"))
+        scrollSettingsToTheEnd()
+        find(STATUS_BAR_SWITCH)
+        setPreviewLevel(0)
+        assertFalse("The preview is red", device.hasObject(PREVIEW_LEGEND))
+        tap(LOW_LEVEL)
+        // The picker shows a 1 below the chosen 0. A tap on it chooses it.
+        tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        Thread.sleep(SHORT / 2) // It still turns.
+        screenshot("dialog")
+        tap(OK)
+        waitForText(LOW_LEVEL, "1% or less")
+        // The preview is still on the screen and shows the change.
+        find(PREVIEW_LEGEND)
+        screenshot("bottom")
+    }
+
+    /** The preview shows other battery levels without touching the real bar. */
+    @OldestAndroid
+    @Test
+    fun previewShowsTheBarAtOtherLevels() {
+        startBar()
+        val half = waitForHalfWidth()
+        chooseLevel(LOW_LEVEL, 20)
+        chooseLevel(FULL_LEVEL, 80)
+
+        // The real battery is at 50%, halfway between the limits.
+        setPreviewLevel(50)
+        assertPreview { level -> Color.WHITE to (level - 20) / 60.0 }
+        screenshot("between-the-limits")
+
+        setPreviewLevel(10)
+        assertPreview { level -> Color.RED to level / 20.0 }
+        screenshot("low")
+
+        setPreviewLevel(90)
+        assertPreview { Color.WHITE to 1.0 }
+        screenshot("full")
+
+        waitForBar { abs(it.width - half.width) <= 4 }
+        assertNoRedBar()
+    }
+
+    /** There the settings scroll, and the preview stays below them. */
+    @Test
+    fun previewStaysOnASmallScreen() {
+        allowOverlay()
+        device.executeShellCommand("wm density $SMALL_SCREEN_DENSITY")
+        Thread.sleep(SHORT) // The home app starts again with the new size.
+        startBar()
+        waitForHalfWidth()
+        screenshot("top")
+        scrollSettingsToTheEnd()
+        find(STATUS_BAR_SWITCH)
+        setPreviewLevel(50)
+        chooseLevel(LOW_LEVEL, 60) { screenshot("dialog") }
+        find(PREVIEW_LEGEND)
+        assertPreview { level -> Color.RED to level / 60.0 }
         screenshot("bottom")
     }
 
@@ -261,7 +316,7 @@ class AcceptanceTest {
         device.executeShellCommand("cmd statusbar expand-notifications")
         find(By.text("Tap to open Overlay Battery Bar."))
         tap(By.text("Overlay Battery Bar is running"))
-        find(button("Stop Battery Bar"))
+        assertTrue("The switch is off", find(MAIN_SWITCH).isChecked)
         screenshot("app")
     }
 
@@ -271,9 +326,9 @@ class AcceptanceTest {
         openApp()
         find(By.text("Overlay Battery Barは「他のアプリの上に重ねて表示」の許可が必要です。"))
         screenshot("dialog")
-        startBar("開始する")
+        startBar()
         waitForHalfWidth()
-        find(By.text("ステータスバーの上に表示する"))
+        find(By.text("ステータスバーに重ねる"))
         screenshot("bar")
         device.executeShellCommand("cmd statusbar expand-notifications")
         find(By.text("タップするとOverlay Battery Barを開きます。"))
@@ -321,10 +376,10 @@ class AcceptanceTest {
         waitForBar { it.screenWidth == folded.screenWidth && it.isHalfWidth() }
         screenshot("folded")
         setLanguage("ja-JP")
-        find(button("停止する"))
+        find(By.pkg(APP).text("バッテリーバーを表示"))
         waitForHalfWidth()
         screenshot("japanese")
-        tap(button("停止する"))
+        tap(MAIN_SWITCH)
         assertNoBar()
     }
 
@@ -334,34 +389,109 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
-    /** The pickers do not show their ids to other apps: the charge limit is on the left, the low battery limit on the right. */
-    private fun limitField(position: Int): UiObject2 {
-        val both = By.pkg(APP).clazz("android.widget.EditText")
-        find(both)
-        val fields = device.findObjects(both).sortedBy { it.visibleBounds.left }
-        assertTrue("There are not two limits: ${fields.size}", fields.size == 2)
-        return fields[position]
+    private fun goBackToTheApp() {
+        // From the settings of the app to the list of apps, and then to the app.
+        repeat(2) {
+            if (!device.hasObject(By.pkg(APP))) device.pressBack()
+            device.waitForIdle()
+        }
+        find(By.pkg(APP))
     }
 
-    private fun waitForLimit(position: Int, percent: String, timeout: Long = TIMEOUT): Boolean {
-        val end = System.currentTimeMillis() + timeout
+    private fun assertDisabled(vararg selectors: BySelector) {
+        for (selector in selectors) assertFalse("$selector is enabled", find(selector).isEnabled)
+    }
+
+    private fun assertSlidersDisabled() {
+        for (id in listOf(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)) {
+            assertFalse("$id is enabled", findSlider(id).isEnabled)
+        }
+    }
+
+    /** Material's sliders say that they are invisible and only their thumbs are not. UiAutomator then skips both. */
+    private fun findSlider(id: String): AccessibilityNodeInfo {
+        val end = System.currentTimeMillis() + TIMEOUT
         do {
-            // The screen can be redrawn between finding and reading.
-            if (runCatching { limitField(position).text == percent }.getOrDefault(false)) return true
+            instrumentation.uiAutomation.rootInActiveWindow
+                ?.findAccessibilityNodeInfosByViewId("$APP:id/$id")?.firstOrNull()?.let { return it }
             Thread.sleep(POLL)
         } while (System.currentTimeMillis() < end)
-        return false
+        throw AssertionError("Not on the screen: $id")
     }
 
-    /** The field can miss a tap right after the bar started. A person sees that nothing was typed and tries again. */
-    private fun typeLimit(position: Int, percent: String) {
-        repeat(3) {
-            runCatching { limitField(position).click() }
-            device.executeShellCommand("input text $percent")
-            device.executeShellCommand("input keyevent KEYCODE_TAB")
-            if (waitForLimit(position, percent, SHORT)) return
+    private fun waitForText(selector: BySelector, text: String) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        var shown: String?
+        do {
+            // The screen can be redrawn between finding and reading.
+            shown = runCatching { find(selector).text }.getOrNull()
+            if (shown == text) return
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("$selector shows $shown, not $text")
+    }
+
+    /** Opens the dialog of a level and types the number into the picker. */
+    private fun chooseLevel(level: BySelector, percent: Int, whileOpen: () -> Unit = {}) {
+        tap(level)
+        find(OK)
+        device.waitForIdle()
+        whileOpen()
+        val field = By.pkg(APP).clazz("android.widget.EditText")
+        tap(field)
+        device.executeShellCommand("input text $percent")
+        waitForText(field, "$percent")
+        // The dialog moves up while the keyboard opens. A tap beside it would close it without a change.
+        Thread.sleep(SETTLE)
+        tap(OK)
+        waitForText(level, if (percent == 0) "Off" else "$percent% or ${if (level == FULL_LEVEL) "more" else "less"}")
+    }
+
+    /** A swipe from the bottom edge would leave the app. */
+    private fun scrollSettingsToTheEnd() {
+        val settings = find(By.pkg(APP).clazz("android.widget.ScrollView"))
+        val bounds = settings.visibleBounds
+        settings.setGestureMargins(bounds.width() / 10, bounds.height() / 5, bounds.width() / 10, bounds.height() / 5)
+        repeat(3) { settings.scroll(Direction.DOWN, 1f) }
+    }
+
+    private fun tapSlider(id: String, percent: Int) {
+        device.waitForIdle()
+        val slider = Rect().also(findSlider(id)::getBoundsInScreen)
+        val padding = (16 * screenDensity()).toInt()
+        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
+    }
+
+    /** Taps the slider. This can miss the level by a few percent, like a finger does. */
+    private fun setPreviewLevel(percent: Int) {
+        tapSlider(PREVIEW_SLIDER, percent)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (runCatching { abs(previewLevel() - percent) > 4 }.getOrDefault(true)) {
+            assertTrue("The preview is not at $percent%", System.currentTimeMillis() < end)
+            Thread.sleep(POLL)
         }
-        throw AssertionError("The limit is not $percent: ${limitField(position).text}")
+    }
+
+    private fun previewLevel(): Int = find(By.res(APP, "preview_level_value")).text.filter(Char::isDigit).toInt()
+
+    /** Read each time, because a test changes it. */
+    private fun screenDensity() =
+        Regex("""\d+""").findAll(device.executeShellCommand("wm density")).last().value.toInt() / 160f
+
+    /** Compares the drawn bar with the color and the share of the width that belong to the level of the slider. */
+    private fun assertPreview(expected: (Int) -> Pair<Int, Double>) {
+        device.waitForIdle()
+        val (color, share) = expected(previewLevel())
+        val bounds = find(PREVIEW_BAR).visibleBounds
+        val screen = instrumentation.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(bounds.width())
+        // Near the lower edge of the bar, where the round corners of the picture hide the least of it.
+        val y = bounds.top + (5 * screenDensity()).toInt()
+        screen.getPixels(row, 0, row.size, bounds.left, y, row.size, 1)
+        val drawn = row.count {
+            Color.red(it) > BRIGHT && (Color.green(it) > BRIGHT) == (color == Color.WHITE)
+        } / row.size.toDouble()
+        assertTrue("$drawn of the preview is drawn, not $share", abs(drawn - share) < 0.03)
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
@@ -384,11 +514,11 @@ class AcceptanceTest {
         assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
     }
 
-    private fun startBar(label: String = "Start Battery Bar") {
+    private fun startBar() {
         allowOverlay()
         device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
         openApp()
-        tap(button(label))
+        tap(MAIN_SWITCH)
     }
 
     /** What is really drawn: nearly white rows at the top, where the app and the wallpaper are darker. */
@@ -473,10 +603,6 @@ class AcceptanceTest {
     }
 
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
-
-    /** Buttons show their text in capitals. */
-    private fun button(text: String): BySelector =
-        By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
 
     private fun openMenu(item: String) {
         tap(By.pkg(APP).desc("More"))
@@ -610,12 +736,24 @@ class AcceptanceTest {
         private const val APP = "com.nagopy.android.overlaybatterybar"
         private const val SETTINGS = "com.android.settings"
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
+        private val OK = By.res("android:id/button1")
+        private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
+        private val FULL_LEVEL = By.res(APP, "button_full_level")
+        private val LOW_LEVEL = By.res(APP, "button_low_level")
+        private const val FULL_LEVEL_SLIDER = "slider_full_level"
+        private const val LOW_LEVEL_SLIDER = "slider_low_level"
+        private const val THICKNESS_SLIDER = "slider_bar_thickness"
+        private val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
+        private val PREVIEW_LEGEND = By.res(APP, "preview_legend")
+        private val PREVIEW_BAR = By.res(APP, "preview_bar")
+        private const val PREVIEW_SLIDER = "slider_preview_level"
+
+        /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
+        private const val SMALL_SCREEN_DENSITY = 540
         private const val TOP_ROWS = 200
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200
         private const val BRIGHT_RED = 170
-        private const val CHARGE_LIMIT = 0
-        private const val LOW_BATTERY_LIMIT = 1
         private const val SETTLE = 1_500L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L
