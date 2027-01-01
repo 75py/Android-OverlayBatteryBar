@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import com.nagopy.android.overlayviewmanager.OverlayResult
 import com.nagopy.android.overlayviewmanager.OverlaySpec
+import com.nagopy.android.overlayviewmanager.OverlayState
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import timber.log.Timber
 import kotlin.math.max
@@ -68,6 +69,8 @@ class BatteryBarDelegate(
     }
 
     fun isEnabled(): Boolean = userSettings.isBatteryBarEnabled()
+
+    fun isShown(): Boolean = barView.state == OverlayState.ATTACHED
 
     data class BatteryBarPositionAndWidth(
         val position: Int,

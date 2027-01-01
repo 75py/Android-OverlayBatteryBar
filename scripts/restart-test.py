@@ -83,18 +83,32 @@ def screenshot(step):
     (output / f"{NAME}-{shots:02d}-{step}.png").write_bytes(picture)
 
 
-def tap(text):
-    def look():
-        # The dump writes no file while the screen is still moving. Then try again.
-        xml = shell("f=/data/local/tmp/screen.xml; rm -f $f; uiautomator dump $f > /dev/null 2>&1; cat $f 2> /dev/null; true")
-        for node in ET.fromstring(xml).iter("node") if xml.strip() else ():
-            if node.get("text").lower() == text.lower() and node.get("enabled") == "true":
-                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
-                shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
-                return True
-        return False
+def nodes():
+    """What is on the screen. Empty while the screen is still moving, because the dump writes no file then."""
+    xml = shell("f=/data/local/tmp/screen.xml; rm -f $f; uiautomator dump $f > /dev/null 2>&1; cat $f 2> /dev/null; true")
+    return list(ET.fromstring(xml).iter("node")) if xml.strip() else []
 
-    wait(f"{text} on the screen", look, 30)
+
+def tap_if_shown(text, shown):
+    for node in shown:
+        if node.get("text").lower() == text.lower() and node.get("enabled") == "true":
+            left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+            shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+            return True
+    return False
+
+
+def tap(text):
+    wait(f"{text} on the screen", lambda: tap_if_shown(text, nodes()), 30)
+
+
+def leave_dialog_of_another_app():
+    """A busy emulator can say that the launcher isn't responding. That dialog darkens the bar."""
+    shown = nodes()
+    titles = [node.get("text") for node in shown if node.get("text").endswith("isn't responding")]
+    if titles and not any("Overlay Battery Bar" in title for title in titles):
+        print(f"{titles[0]}: Wait")
+        tap_if_shown("Wait", shown)
 
 
 def bar_share():
@@ -151,8 +165,15 @@ def test():
     wait("the restart", restarted, 240)
     shell("wm dismiss-keyguard")
     shell("input keyevent KEYCODE_HOME")
+
+    def bar_is_back():
+        if bar_is_half():
+            return True
+        leave_dialog_of_another_app()
+        return False
+
     # Nobody opened the app after the restart.
-    wait("the bar after the restart", bar_is_half, 120)
+    wait("the bar after the restart", bar_is_back, 120)
     screenshot("after-the-restart")
 
 

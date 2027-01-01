@@ -57,7 +57,7 @@ The `foss` version is not published yet. [docs/fdroid-release.md](docs/fdroid-re
 `acceptance/` drives the release builds of both versions on an emulator with Google Play, the way a person does:
 the overlay permission, the bar over other
 apps, its length at different battery levels, the red bar when the battery is low, the preview of the settings, its thickness and position, the notification, battery saver,
-rotation, folding, a restart of the device, a change of the language, Japanese, the links
+rotation, folding, a restart of the device or of the app, a change of the language, Japanese, the links
 and the licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/Android-OverlayBatteryBar/tree/acceptance-results) branch.
@@ -92,8 +92,9 @@ Change them together with the screen that they show.
 ## No network access
 
 Overlay Battery Bar must not have the `INTERNET` permission, so it cannot connect to the network by itself.
-Libraries can add the permission without anyone noticing, so the acceptance tests run
-`scripts/check-no-internet.sh` on the release build and fail when it is there.
+Libraries can add the permission without anyone noticing, so the acceptance tests look at the permissions
+of the release build and fail when it is there (`apk` in `.github/workflows/acceptance.yml`, done by
+[android-acceptance](https://github.com/75py/android-acceptance)).
 Only the separate test app in `acceptance/` has it, to fold the emulator. That app is never published.
 
 ## Open source licenses
