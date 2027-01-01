@@ -18,7 +18,5 @@ barShowsTheBatteryLevelOverOtherApps-03 0 10 9999 270
 barShowsTheBatteryLevelOverOtherApps-03 0 505 9999 9999
 japaneseIsShown-03 0 10 9999 270
 japaneseIsShown-03 0 505 9999 9999
-# The keyboard, which changes its colors by itself.
-previewStaysOnASmallScreen-02 0 700 9999 9999
 # The clock moves sideways in some runs when the device unfolds.
 barStaysWhenTheDeviceChanges-01 30 24 125 48

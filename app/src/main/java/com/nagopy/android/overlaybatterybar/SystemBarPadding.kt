@@ -8,29 +8,33 @@ import androidx.annotation.ColorRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 
 /**
- * Keeps the content clear of the system bars, display cutouts and the keyboard.
+ * Keeps the content clear of the system bars and display cutouts.
  * Apps that target API 35 or higher are always drawn edge-to-edge on Android 15 and later.
+ *
+ * @param bottomPanel its background continues behind the navigation bar while it is visible
  */
-fun View.applySystemBarPadding() {
+fun View.applySystemBarPadding(bottomPanel: View? = null) {
     val left = paddingLeft
     val top = paddingTop
     val right = paddingRight
     val bottom = paddingBottom
+    val panelBottom = bottomPanel?.paddingBottom ?: 0
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
         val insets = windowInsets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                WindowInsetsCompat.Type.ime()
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         )
         view.updatePadding(
             left = left + insets.left,
             top = top + insets.top,
             right = right + insets.right,
-            bottom = bottom + insets.bottom
+            bottom = bottom + if (bottomPanel?.isVisible == true) 0 else insets.bottom
         )
+        bottomPanel?.updatePadding(bottom = panelBottom + insets.bottom)
         windowInsets
     }
 }

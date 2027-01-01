@@ -35,7 +35,7 @@ class BatteryBarDelegate(
         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
     }, OverlaySpec(height = 6, gravity = Gravity.TOP or Gravity.LEFT, allowOutsideBounds = true, alpha = 0.8f))
 
-    private val lowBatteryBackground = LowBatteryDrawable()
+    private val lowBatteryBackground = LowBatteryDrawable(context)
 
     val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {

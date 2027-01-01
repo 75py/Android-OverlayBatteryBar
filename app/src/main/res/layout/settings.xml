@@ -1,41 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-
-        <variable
-            name="canDrawOverlays"
-            type="boolean" />
-
-        <import type="android.os.Build" />
-
-        <import type="android.view.View" />
-
-        <variable
-            name="isBatteryBarEnabled"
-            type="boolean" />
-
-        <variable
-            name="statusBarHeight"
-            type="int" />
-
-        <variable
-            name="batteryBarWidth"
-            type="int" />
-
-        <variable
-            name="showOnStatusBar"
-            type="boolean" />
-
-        <variable
-            name="onProgressChanged"
-            type="androidx.databinding.adapters.SeekBarBindingAdapter.OnProgressChanged" />
-
-        <variable
-            name="batteryChargeLimit"
-            type="int" />
-    </data>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -45,130 +11,168 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/margin">
+            android:paddingBottom="@dimen/margin"
+            android:paddingEnd="@dimen/margin"
+            android:paddingStart="@dimen/margin"
+            android:paddingTop="@dimen/margin_small">
 
-            <Button
-                android:id="@+id/button_request_overlay_permisson"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/permission_card"
+                style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:enabled="@{!canDrawOverlays}"
-                android:onClick="onClick"
-                android:text="@{canDrawOverlays ? @string/overlay_permission_is_allowed : @string/request_overlay_permisson}"
-                android:visibility="@{Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? View.VISIBLE : View.GONE}" />
-
-            <ToggleButton
-                android:id="@+id/switch_battery_bar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:checked="@{isBatteryBarEnabled}"
-                android:enabled="@{canDrawOverlays}"
-                android:onClick="onClick"
-                android:textOff="@string/switch_battery_bar_off"
-                android:textOn="@string/switch_battery_bar_on" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_settings"
-                android:orientation="vertical"
-                android:padding="@dimen/margin_small">
-
-                <TextView
-                    style="@style/SectionTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/section_settings" />
-
-                <TextView
-                    style="@style/SettingTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:labelFor="@+id/seekbar_battery_bar_width"
-                    android:text="@string/bar_thickness" />
-
-                <SeekBar
-                    android:id="@+id/seekbar_battery_bar_width"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}"
-                    android:max="@{statusBarHeight}"
-                    android:onProgressChanged="@{onProgressChanged}"
-                    android:progress="@{batteryBarWidth}" />
-
-                <CheckBox
-                    android:id="@+id/checkbox_show_on_status_bar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/margin"
-                    android:checked="@{showOnStatusBar}"
-                    android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}"
-                    android:onClick="onClick"
-                    android:text="@string/show_on_status_bar" />
+                android:layout_marginTop="@dimen/margin_small"
+                app:cardBackgroundColor="?attr/colorErrorContainer"
+                app:cardCornerRadius="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/margin_small"
+                    android:paddingEnd="20dp"
+                    android:paddingStart="20dp"
+                    android:paddingTop="@dimen/margin">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:paddingEnd="@dimen/margin_small"
-                        android:paddingStart="0dp">
+                        android:text="@string/overlay_permission_needed"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnErrorContainer" />
 
-                        <TextView
-                            style="@style/SettingTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/battery_charge_limit" />
-
-                        <NumberPicker
-                            android:id="@+id/number_picker_charge_limit"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}" />
-
-                        <TextView
-                            style="@style/SettingDescription"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/battery_charge_limit_description" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/button_request_overlay_permission"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:paddingEnd="@dimen/margin_small"
-                        android:paddingStart="0dp">
-
-                        <TextView
-                            style="@style/SettingTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/low_battery_limit" />
-
-                        <NumberPicker
-                            android:id="@+id/number_picker_low_battery_limit"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:enabled="@{canDrawOverlays &amp;&amp; isBatteryBarEnabled}" />
-
-                        <TextView
-                            style="@style/SettingDescription"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/low_battery_limit_description" />
-                    </LinearLayout>
+                        android:layout_gravity="end"
+                        android:text="@string/grant_overlay_permission"
+                        app:backgroundTint="?attr/colorError" />
                 </LinearLayout>
-            </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_battery_bar"
+                style="@style/SettingSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingEnd="@dimen/margin_small"
+                android:paddingStart="@dimen/margin_small"
+                android:text="@string/show_battery_bar" />
+
+            <TextView
+                android:id="@+id/settings_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="@dimen/margin_small"
+                android:paddingEnd="@dimen/margin_small"
+                android:paddingStart="@dimen/margin_small"
+                android:text="@string/section_settings"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorPrimary" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/settings_card"
+                style="@style/Widget.Material3.CardView.Filled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="?attr/colorSurfaceContainer"
+                app:cardCornerRadius="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="4dp"
+                    android:paddingEnd="20dp"
+                    android:paddingStart="20dp"
+                    android:paddingTop="4dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SettingTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:labelFor="@+id/slider_full_level"
+                            android:text="@string/full_level" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_full_level"
+                            style="@style/SettingValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/margin_small" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/slider_full_level"
+                        style="@style/SettingSlider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/full_level"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SettingTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:labelFor="@+id/slider_low_level"
+                            android:text="@string/low_level" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_low_level"
+                            style="@style/SettingValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/margin_small" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/slider_low_level"
+                        style="@style/SettingSlider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/low_level"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:labelFor="@+id/slider_bar_thickness"
+                        android:text="@string/bar_thickness" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/slider_bar_thickness"
+                        style="@style/SettingSlider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/bar_thickness" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_show_on_status_bar"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/show_on_status_bar" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
 </layout>

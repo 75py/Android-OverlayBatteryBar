@@ -7,9 +7,9 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/overlaybatterybar/OverlayPermissionDialogFragment.kt",
-    "                requireActivity().openOverlayPermissionSettings()\n",
-    ""
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
+    "setOnClickListener { openOverlayPermissionSettings() }",
+    "setOnClickListener { }"
    ]
   ]
  },
@@ -30,7 +30,7 @@
  },
  {
   "id": "stop-does-nothing",
-  "what": "「停止する」を押してもバーが消えない",
+  "what": "「バッテリーバーを表示」をオフにしてもバーが消えない",
   "expect": [
    "barShowsTheBatteryLevelOverOtherApps"
   ],
@@ -58,7 +58,7 @@
  },
  {
   "id": "limit-ignored",
-  "what": "充電制限の設定が効かない",
+  "what": "「満タン表示にする残量」が効かない",
   "expect": [
    "chargeLimitThicknessAndPositionCanBeChanged"
   ],
@@ -72,7 +72,7 @@
  },
  {
   "id": "never-red",
-  "what": "残量が下限以下になっても、赤いバーにならない",
+  "what": "残量が少なくなっても、赤いバーにならない",
   "expect": [
    "barTurnsRedAtTheLowBatteryLimit"
   ],
@@ -94,8 +94,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "            userSettings.setLowBatteryLimit(newVal)\n            updatePreview()",
-    "            userSettings.setLowBatteryLimit(newVal)"
+    "        showLevels()\n        updatePreview()\n",
+    "        showLevels()\n"
    ]
   ]
  },
@@ -164,7 +164,7 @@
   "edits": [
    [
     "app/src/main/res/values-ja/strings.xml",
-    "    <string name=\"show_on_status_bar\">ステータスバーの上に表示する</string>\n",
+    "    <string name=\"show_on_status_bar\">ステータスバーに重ねる</string>\n",
     ""
    ]
   ]
@@ -213,7 +213,7 @@
  },
  {
   "id": "look-cut-button",
-  "what": "【見た目だけ】ボタンの文字が小さくて読めない",
+  "what": "【見た目だけ】スイッチの文字が小さくて読めない",
   "expect": [],
   "edits": [
    [

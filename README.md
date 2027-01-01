@@ -6,10 +6,11 @@
 
 ## Key Features
 * **Displays a battery level bar at the top of the screen:** Allows you to visually check the battery level at all times by displaying a bar at the top of the screen.
-* **Customizable bar width:** You can adjust the thickness of the bar according to your preference.
+* **Customizable bar thickness:** You can adjust the thickness of the bar according to your preference.
 * **Option to show the bar on the status bar:**  You can choose to display the bar overlaid on the status bar.
-* **Adjustable battery charge limit:** You can set the battery charge limit by percentage.
-* **Low battery limit:** You can set a low battery limit. The bar gets shorter down to this limit. At the limit or below, it becomes a full-width red bar, where the brighter part shows how much is left. This is off by default.
+* **Adjustable full level:** If you stop charging at 80%, the bar can be full at 80%.
+* **Red when low:** At a level you choose or below, the bar turns red across the full width, and the brighter part shows how much is left. This is off by default.
+* **Preview:** You can see how the bar looks at any battery level.
 * **Automatically starts on boot:** The app automatically starts and displays the bar when the device boots.
 * **Uses a foreground service:** Ensures the app continues to run even in the background by utilizing a foreground service.
 * **Notification for status:** A notification is displayed while the app is running, and a tap on it opens the app, where you can turn the bar off.
@@ -20,22 +21,23 @@
 
 1.  Install and launch the app.
 2.  Grant the "Display over other apps" permission.
-3.  Enable the battery bar using the toggle switch. On Android 13 and above, allow notifications when asked.
-4.  Customize the battery bar width using the seek bar.
-5.  Toggle the "Show on the status bar" option if desired.
-6.  Set the battery charge limit and, if desired, the low battery limit using the number pickers.
+3.  Turn on "Show battery bar". On Android 13 and above, allow notifications when asked.
+4.  Change the settings if you like. The preview shows how the bar looks with them, and its slider tries other battery levels.
 
-### What the limits do
+The bar stays at the top of the screen over other apps, and comes back after a restart.
 
-![The bar at different battery levels with a charge limit of 80% and a low battery limit of 20%](limits.svg)
+### Settings
 
-* **Bar thickness:** how thick the bar is. It does not change what the bar shows.
-* **Battery Charge Limit:** the level at which the bar reaches full width. If you stop charging at 80%, set it to 80. The default is 100%.
-* **Low Battery Limit:** at this level or below, the whole bar is red. Bright red is what is left, dark red is what is used. The default is 0%, which turns this off.
+* **Show as full:** the battery level at which the bar reaches the full width. The default is 100%.
+* **Turn red when low:** at this level or below, the bar is red. Bright red is what is left, dark red is what is used. Off by default.
+* **Bar thickness:** how thick the bar is.
+* **Overlap the status bar:** turn this off to show the bar below the status bar.
 
-The preview below the settings shows the bar at any battery level with your own settings.
+The sliders of the two battery levels move in steps of 5%. Tap the number next to them to choose any level.
 
-The battery bar will now be displayed at the top of the screen, overlaying other applications. The app will automatically start on boot and continue running in the background.
+This is the bar with 80% for "Show as full" and 20% for "Turn red when low":
+
+![The bar at different battery levels when it is full at 80% and red at 20%](limits.svg)
 
 ## Download
 
@@ -45,7 +47,7 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.overlaybatteryb
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person does:
 the overlay permission, the bar over other
-apps, its length at different battery levels, the red bar at the low battery limit, the preview of the settings, its thickness and position, the notification, battery saver,
+apps, its length at different battery levels, the red bar when the battery is low, the preview of the settings, its thickness and position, the notification, battery saver,
 rotation, folding, a restart of the device, a change of the language, Japanese, the links
 and the licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the

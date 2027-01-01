@@ -2,24 +2,21 @@
 <resources>
     <string name="msg_running_title">サービスを実行中です</string>
     <string name="msg_running_text">タップするとOverlay Battery Barを開きます。</string>
-    <string name="request_overlay_permisson">「他のアプリの上に重ねて表示」を許可する</string>
-    <string name="overlay_permission_is_allowed">「他のアプリの上に重ねて表示」が許可されています。</string>
     <string name="overlay_permission_rationale">%sは「他のアプリの上に重ねて表示」の許可が必要です。</string>
     <string name="grant_overlay_permission">許可する</string>
-    <string name="switch_battery_bar_on">停止する</string>
-    <string name="switch_battery_bar_off">開始する</string>
+    <string name="overlay_permission_needed">バーを表示するには、「他のアプリの上に重ねて表示」の許可が必要です。</string>
+    <string name="show_battery_bar">バッテリーバーを表示</string>
+    <string name="show_on_status_bar">ステータスバーに重ねる</string>
     <string name="section_settings">設定</string>
     <string name="bar_thickness">バーの太さ</string>
-    <string name="show_on_status_bar">ステータスバーの上に表示する</string>
-    <string name="battery_charge_limit">バッテリー充電制限（%）</string>
-    <string name="battery_charge_limit_description" formatted="false">この残量で、バーが画面の端まで届きます。充電を80%で止めているなら、80にします。</string>
-    <string name="low_battery_limit">電池残量の下限（%）</string>
-    <string name="low_battery_limit_description">この残量以下で、バーが赤くなります。0にすると、赤くなりません。</string>
-    <string name="preview_title">プレビュー: 残量が%d%%のとき</string>
-    <string name="preview_hint">つまみを動かすと、残量ごとの見え方を試せます。</string>
-    <string name="preview_low">残量の下限(%d%%)以下なので、赤くなります。明るい赤が残り、暗い赤が減った分です。</string>
-    <string name="preview_full">充電制限(%d%%)以上なので、バーは画面の端まで届きます。</string>
-    <string name="preview_between_limits">残量の下限(%1$d%%)と充電制限(%2$d%%)の間なので、バーの長さは最大の%3$d%%です。</string>
-    <string name="preview_below_charge_limit">充電制限(%1$d%%)より下なので、バーの長さは最大の%2$d%%です。</string>
+    <string name="full_level">満タン表示にする残量</string>
+    <string name="full_level_value">%d%%以上</string>
+    <string name="low_level">残量が少ないときに赤くする</string>
+    <string name="low_level_value">%d%%以下</string>
+    <string name="low_level_off">オフ</string>
+    <string name="section_preview">プレビュー</string>
+    <string name="preview_level">残量を変えて試す</string>
+    <string name="preview_remaining">残り</string>
+    <string name="preview_used">減った分</string>
     <string name="privacy_policy">プライバシーポリシー</string>
 </resources>

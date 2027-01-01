@@ -123,7 +123,7 @@ def test():
     shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
     shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
     shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
-    tap("Start Battery Bar")
+    tap("Show battery bar")
     shell("input keyevent KEYCODE_HOME")
     wait("the bar before the restart", bar_is_half)
     screenshot("battery-50")
