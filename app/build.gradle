@@ -1,13 +1,12 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.kapt'
+    id 'com.android.legacy-kapt'
     id 'app.cash.licensee'
 }
 
 android {
     namespace "com.nagopy.android.overlaybatterybar"
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId "com.nagopy.android.overlaybatterybar"
         minSdkVersion 24
@@ -31,7 +30,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         // The release build, installable without the release key. Used by :acceptance only.
         acceptance {
@@ -43,9 +42,6 @@ android {
     dependenciesInfo {
         // F-Droid rejects APKs with this block, which only Google can read. App bundles for Google Play keep it.
         includeInApk = false
-    }
-    dataBinding {
-        enabled = true
     }
     testOptions {
         unitTests.returnDefaultValues = true
@@ -64,6 +60,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     buildFeatures {
+        dataBinding true
         buildConfig true
     }
 }

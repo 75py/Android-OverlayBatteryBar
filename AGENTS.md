@@ -23,7 +23,7 @@ An Android app that draws the battery level as a bar over other apps. README.md 
 
 ## Check your work
 
-JDK 17 and Android SDK 36.
+JDK 17 and Android SDK 37.
 
 Run the `./gradlew` command at the end of `.github/workflows/test.yml`. It has the unit tests, lint and the release build.
 
