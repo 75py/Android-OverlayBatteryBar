@@ -5,6 +5,7 @@ An Android app that draws the battery level as a bar over other apps. README.md 
 ## Rules
 
 - **No `INTERNET` permission in the published app.** This matters most, because libraries can add it without anyone noticing. Only the test app in `acceptance/` has it. If a library needs it, do without the library.
+- **The `foss` flavor has no network permission, no ads and nothing proprietary**, such as libraries from Google Play. F-Droid builds it from this source and compares the result with the released APK, so its build must also stay reproducible. Code and libraries for Google Play belong in `app/src/play/` and `play` dependencies only.
 - **A change to a screen or a feature includes its acceptance test and its row in `acceptance/CHECKLIST.md`** (in Japanese). CI checks that both name the same tests.
 - **A change to logic includes a unit test** that fails without the change. There is no coverage target, so do not add tests that only repeat the code.
 - **The age signal changes nothing in the app.** The answer is thrown away. Do not store, send, show or branch on it. README has the reason and the place.
