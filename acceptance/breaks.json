@@ -226,6 +226,20 @@
   ]
  },
  {
+  "id": "crash-when-android-restarts-it",
+  "what": "裏でAndroidに起動し直されると、落ち続けてバーが戻らない",
+  "expect": [
+   "barComesBackWhenAndroidRestartsTheApp"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainService.kt",
+    "            Timber.w(e, \"Not allowed into the foreground\")",
+    "            throw e"
+   ]
+  ]
+ },
+ {
   "id": "look-cut-button",
   "what": "【見た目だけ】スイッチの文字が小さくて読めない",
   "expect": [],

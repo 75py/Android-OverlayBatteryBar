@@ -1,6 +1,7 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.annotation.TargetApi
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import org.kodein.di.DIAware
 import org.kodein.di.android.closestDI
@@ -27,6 +29,17 @@ class MainService : Service(), DIAware {
     val notificationManager: NotificationManager by instance()
 
     lateinit var n: NotificationCompat.Builder
+
+    private val handler = android.os.Handler(Looper.getMainLooper())
+
+    private var isForeground = false
+
+    private val retryForeground = object : Runnable {
+        override fun run() {
+            startForegroundCompat(1, n.build())
+            if (!isForeground) handler.postDelayed(this, RETRY_MILLIS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -64,11 +77,22 @@ class MainService : Service(), DIAware {
         }
     }
 
+    /**
+     * When Android restarts this service in the background, it can refuse to let it into the
+     * foreground until the bar is on the screen. [onStartCommand] then tries again.
+     */
     private fun startForegroundCompat(id: Int, notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(id, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(id, notification)
+            }
+            isForeground = true
+        } catch (e: IllegalStateException) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || e !is ForegroundServiceStartNotAllowedException) throw e
+            Timber.w(e, "Not allowed into the foreground")
+            isForeground = false
         }
     }
 
@@ -89,6 +113,15 @@ class MainService : Service(), DIAware {
         if (batteryBarDelegate.isEnabled()) {
             batteryBarDelegate.stop()
             batteryBarDelegate.start()
+            handler.removeCallbacks(retryForeground)
+            if (!isForeground) {
+                if (batteryBarDelegate.isShown()) {
+                    handler.postDelayed(retryForeground, RETRY_MILLIS)
+                } else {
+                    // Without the overlay permission, there is no bar and no way into the foreground
+                    stopSelf()
+                }
+            }
         } else {
             stopSelf()
         }
@@ -97,6 +130,7 @@ class MainService : Service(), DIAware {
 
     override fun onDestroy() {
         Timber.d("onDestroy")
+        handler.removeCallbacks(retryForeground)
         batteryBarDelegate.stop()
         super.onDestroy()
     }
@@ -123,6 +157,7 @@ class MainService : Service(), DIAware {
 
     companion object {
         val NOTIFICATION_CHANNEL = "notificationChannel"
+        private const val RETRY_MILLIS = 1_000L
     }
 
 }

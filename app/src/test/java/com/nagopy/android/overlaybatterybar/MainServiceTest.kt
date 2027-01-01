@@ -1,13 +1,16 @@
 package com.nagopy.android.overlaybatterybar
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Looper
 import org.kodein.di.bind
 import org.kodein.di.singleton
 import org.hamcrest.CoreMatchers.`is`
 import org.hamcrest.CoreMatchers.notNullValue
+import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +26,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class MainServiceTest {
@@ -120,6 +124,43 @@ class MainServiceTest {
         // The icons with the charging mark start at 1000
         callback(40, true)
         assertThat(service.lastForegroundNotification.iconLevel, `is`(1040))
+    }
+
+    /** As when Android restarts the service in the background, where the bar is not on the screen yet. */
+    @Config(sdk = [Build.VERSION_CODES.VANILLA_ICE_CREAM])
+    @Test
+    fun refusedIntoTheForeground_triesAgainWhenTheBarIsShown() {
+        val service = createServiceRefusedIntoTheForeground()
+        `when`(batteryBarDelegate.isEnabled()).thenReturn(true)
+        `when`(batteryBarDelegate.isShown()).thenReturn(true)
+
+        service.startCommand(0, 0)
+        verify(batteryBarDelegate).start()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        assertThat(shadowOf(service.get()).lastForegroundNotification, `is`(nullValue()))
+
+        shadowOf(service.get()).setThrowInStartForeground(null)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertThat(shadowOf(service.get()).lastForegroundNotification, `is`(notNullValue()))
+        assertThat(shadowOf(service.get()).isStoppedBySelf, `is`(false))
+    }
+
+    @Config(sdk = [Build.VERSION_CODES.VANILLA_ICE_CREAM])
+    @Test
+    fun refusedIntoTheForeground_stopsWithoutTheBar() {
+        val service = createServiceRefusedIntoTheForeground()
+        `when`(batteryBarDelegate.isEnabled()).thenReturn(true)
+        `when`(batteryBarDelegate.isShown()).thenReturn(false)
+
+        service.startCommand(0, 0)
+
+        assertThat(shadowOf(service.get()).isStoppedBySelf, `is`(true))
+    }
+
+    private fun createServiceRefusedIntoTheForeground(): ServiceController<MainService> {
+        val service = Robolectric.buildService(MainService::class.java)
+        shadowOf(service.get()).setThrowInStartForeground(ForegroundServiceStartNotAllowedException("refused"))
+        return service.create()
     }
 
 }

@@ -1,0 +1,2 @@
+• Fixed a bug where the bar could disappear and not come back after battery use was restricted.
+• The menu button no longer shows the word MORE on wide screens, such as in landscape.
