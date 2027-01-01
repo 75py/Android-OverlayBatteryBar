@@ -234,8 +234,8 @@ class AcceptanceTest {
         waitForHalfWidth()
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
         find(By.pkg(APP).desc("More"))
-        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("top")
         scrollSettingsToTheEnd()
         find(STATUS_BAR_SWITCH)
