@@ -95,8 +95,8 @@ class MainActivity : AppCompatActivity(), DIAware {
             if (checked != userSettings.isBatteryBarEnabled()) switchBatteryBar(checked)
         }
 
-        sliderFullLevel.addOnChangeListener { _, value, fromUser -> if (fromUser) setFullLevel(snap(value)) }
-        sliderLowLevel.addOnChangeListener { _, value, fromUser -> if (fromUser) setLowLevel(snap(value)) }
+        sliderFullLevel.onLevelChosen(min = SLIDER_STEP, ::setFullLevel)
+        sliderLowLevel.onLevelChosen(min = 0, ::setLowLevel)
         buttonFullLevel.setOnClickListener {
             LevelDialogFragment.show(supportFragmentManager, FULL_LEVEL, R.string.full_level, 1..100, fullLevel)
         }
@@ -141,11 +141,29 @@ class MainActivity : AppCompatActivity(), DIAware {
      */
     private val lowLevel get() = userSettings.getLowBatteryLimit().coerceIn(0, fullLevel - 1)
 
-    /** 1% is too little to hit with a finger. The dialogs are there for other values. */
-    private fun snap(value: Float) = (value / SLIDER_STEP).roundToInt() * SLIDER_STEP
+    /**
+     * 1% is too little to hit with a finger, so a touch moves in larger steps. The dialogs are there
+     * for other values. The keys of a keyboard move by 1%.
+     */
+    private fun Slider.onLevelChosen(min: Int, set: (Int) -> Unit) {
+        var touched = false
+        addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {
+                touched = true
+            }
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                touched = false
+            }
+        })
+        addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            set(if (touched) ((value / SLIDER_STEP).roundToInt() * SLIDER_STEP).coerceAtLeast(min) else value.roundToInt())
+        }
+    }
 
     private fun setFullLevel(level: Int) {
-        userSettings.setBatteryChargeLimit(level.coerceAtLeast(if (level == 0) SLIDER_STEP else 1))
+        userSettings.setBatteryChargeLimit(level.coerceAtLeast(1))
         onLevelsChanged()
     }
 

@@ -2,6 +2,7 @@ package com.nagopy.android.overlaybatterybar
 
 import android.Manifest
 import android.os.Build
+import android.view.KeyEvent
 import android.view.View
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.junit.Assert.assertEquals
@@ -179,6 +180,20 @@ class MainActivityTest {
         val settings = launch().settings
         assertEquals("100%", settings.buttonFullLevel.text.toString())
         assertEquals("Off", settings.buttonLowLevel.text.toString())
+    }
+
+    @Test
+    fun levelSlider_movesBy1PercentWithAKeyboard() {
+        setLevels(full = 80, low = 20)
+        ShadowSettings.setCanDrawOverlays(true)
+        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
+        val slider = Robolectric.buildActivity(MainActivity::class.java).setup().get().binding.settings.sliderFullLevel
+
+        slider.requestFocus()
+        slider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER))
+        slider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MINUS))
+
+        verify(userSettings).setBatteryChargeLimit(79)
     }
 
     @Test
