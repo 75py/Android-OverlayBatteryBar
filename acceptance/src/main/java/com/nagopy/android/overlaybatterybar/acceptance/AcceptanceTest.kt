@@ -426,8 +426,8 @@ class AcceptanceTest {
         throw AssertionError("Not on the screen: $id")
     }
 
-    private fun waitForText(selector: BySelector, text: String) {
-        val end = System.currentTimeMillis() + TIMEOUT
+    private fun waitForText(selector: BySelector, text: String, timeout: Long = TIMEOUT) {
+        val end = System.currentTimeMillis() + timeout
         var shown: String?
         do {
             // The screen can be redrawn between finding and reading.
@@ -445,15 +445,25 @@ class AcceptanceTest {
         Thread.sleep(SETTLE)
     }
 
+    /** On a busy emulator, the picker sometimes stays as it was, although the dialog is open. Then try again, like a person. */
+    private fun typeInto(field: BySelector, text: String) {
+        repeat(2) {
+            tap(field)
+            device.executeShellCommand("input text $text")
+            if (runCatching { waitForText(field, text, TYPING_TIMEOUT) }.isSuccess) return
+        }
+        tap(field)
+        device.executeShellCommand("input text $text")
+        waitForText(field, text)
+    }
+
     /** Opens the dialog of a level and types the number into the picker. */
     private fun chooseLevel(level: BySelector, percent: Int, whileOpen: () -> Unit = {}) {
         tap(level)
         waitForDialog()
         whileOpen()
         val field = By.pkg(APP).clazz("android.widget.EditText")
-        tap(field)
-        device.executeShellCommand("input text $percent")
-        waitForText(field, "$percent")
+        typeInto(field, "$percent")
         // The dialog moves up while the keyboard opens. A tap beside it would close it without a change.
         Thread.sleep(SETTLE)
         tap(OK)
@@ -767,6 +777,7 @@ class AcceptanceTest {
         private const val BRIGHT = 200
         private const val BRIGHT_RED = 170
         private const val SETTLE = 1_500L
+        private const val TYPING_TIMEOUT = 5_000L
         private const val SHORT = 3_000L
         private const val TIMEOUT = 20_000L
         private const val INNER_WIDTH_DP = 600
