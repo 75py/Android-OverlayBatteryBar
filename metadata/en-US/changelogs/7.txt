@@ -1,1 +1,1 @@
-• Fixed a crash in the background that could make the bar disappear.
+• Fixed a bug where the bar could disappear and not come back after battery use was restricted.
