@@ -78,7 +78,7 @@ class AcceptanceTest {
         setLanguage("en-US")
         fold()
         device.executeShellCommand("cmd statusbar collapse")
-        device.executeShellCommand("cmd power set-mode 0")
+        setBatterySaver(0)
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
         device.executeShellCommand("wm density reset")
@@ -309,7 +309,7 @@ class AcceptanceTest {
         turnBatterySaverOn()
         waitForBar { it.top > 20 && it.isHalfWidth() }
         screenshot("battery-saver")
-        device.executeShellCommand("cmd power set-mode 0")
+        setBatterySaver(0)
         waitForBar { it.top == 0 }
         screenshot("battery-saver-off")
     }
@@ -524,10 +524,15 @@ class AcceptanceTest {
     }
 
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
+    /** Android 7.0 has no command for it and follows the setting. */
+    private fun setBatterySaver(mode: Int) = device.executeShellCommand(
+        if (Build.VERSION.SDK_INT >= 26) "cmd power set-mode $mode" else "settings put global low_power $mode",
+    )
+
     private fun turnBatterySaverOn() {
         val end = System.currentTimeMillis() + TIMEOUT
         do {
-            device.executeShellCommand("cmd power set-mode 1")
+            setBatterySaver(1)
             Thread.sleep(POLL)
             if (device.executeShellCommand("settings get global low_power").trim() == "1") return
         } while (System.currentTimeMillis() < end)
