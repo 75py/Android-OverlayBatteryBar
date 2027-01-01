@@ -43,8 +43,8 @@
 
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
-| 18 | 「Privacy policy」をタップする | プライバシーポリシーのページが開く | 自動 | `privacyPolicyAndLicensesOpen` 02 |
-| 19 | 「Open Source License」をタップする | ライセンスの一覧が開く | 自動 | `privacyPolicyAndLicensesOpen` 01 |
+| 18 | 「Privacy policy」をタップする | プライバシーポリシーのページが開く | 自動 | `privacyPolicyAndLicensesOpen` 03 |
+| 19 | 「Open Source License」をタップする | 使っているライブラリの一覧が開く。1つタップすると、そのライセンスの文が開く | 自動 | `privacyPolicyAndLicensesOpen` 01 02 |
 
 ## 端末の状態が変わったとき
 

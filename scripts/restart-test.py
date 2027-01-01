@@ -15,7 +15,8 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-APP = "com.nagopy.android.overlaybatterybar"
+FLAVOR = os.environ["ACCEPTANCE_FLAVOR"]
+APP = "com.nagopy.android.overlaybatterybar" + (".foss" if FLAVOR == "foss" else "")
 NAME = "barFollowsTheBatteryAndComesBackAfterARestart"
 ADB = os.path.join(os.environ["ANDROID_HOME"], "platform-tools", "adb")
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -115,7 +116,7 @@ def bar_is_half():
 
 
 def test():
-    apk = next((root / "app/build/outputs/apk/acceptance").glob("*.apk"))
+    apk = next((root / "app/build/outputs/apk" / FLAVOR / "acceptance").glob("*.apk"))
     # Google Play's check of the APK asks a server, and once kept the installation waiting for over a minute.
     shell("settings put global verifier_verify_adb_installs 0")
     adb("install", "-r", str(apk), timeout=180)

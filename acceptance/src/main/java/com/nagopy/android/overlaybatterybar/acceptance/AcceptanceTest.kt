@@ -238,8 +238,10 @@ class AcceptanceTest {
         setPreviewLevel(0)
         assertFalse("The preview is red", device.hasObject(PREVIEW_LEGEND))
         tap(LOW_LEVEL)
+        waitForDialog()
         // The picker shows a 1 below the chosen 0. A tap on it chooses it.
         tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
         Thread.sleep(SHORT / 2) // It still turns.
         screenshot("dialog")
         tap(OK)
@@ -358,6 +360,11 @@ class AcceptanceTest {
         openMenu("Open Source License")
         find(By.textContains("Activity"))
         screenshot("licenses")
+        tap(By.text("Activity"))
+        find(By.textContains("Apache License"))
+        screenshot("license")
+        device.pressBack()
+        find(By.text("Activity"))
         device.pressBack()
         catchLinks()
         openMenu("Privacy policy")
@@ -431,11 +438,17 @@ class AcceptanceTest {
         throw AssertionError("$selector shows $shown, not $text")
     }
 
+    /** A dialog that is still opening can ignore a tap. */
+    private fun waitForDialog() {
+        find(OK)
+        device.waitForIdle()
+        Thread.sleep(SETTLE)
+    }
+
     /** Opens the dialog of a level and types the number into the picker. */
     private fun chooseLevel(level: BySelector, percent: Int, whileOpen: () -> Unit = {}) {
         tap(level)
-        find(OK)
-        device.waitForIdle()
+        waitForDialog()
         whileOpen()
         val field = By.pkg(APP).clazz("android.widget.EditText")
         tap(field)
@@ -733,7 +746,6 @@ class AcceptanceTest {
         }
 
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
-        private const val APP = "com.nagopy.android.overlaybatterybar"
         private const val SETTINGS = "com.android.settings"
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
         private val OK = By.res("android:id/button1")

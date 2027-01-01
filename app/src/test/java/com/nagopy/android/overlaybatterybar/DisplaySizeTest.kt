@@ -83,4 +83,23 @@ class DisplaySizeTest {
         assertThat(displaySize.getDisplayWidth(), `is`(100))
         verify(display, times(1)).getMetrics(any())
     }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.R, Build.VERSION_CODES.S])
+    fun test_calcReportsTheSideAndWidthOfTheCutout() {
+        fun calc(cutout: Insets): DisplaySize.Result {
+            val metrics = mock(WindowMetrics::class.java)
+            val windowInsets = mock(WindowInsets::class.java)
+            `when`(windowManager.currentWindowMetrics).thenReturn(metrics)
+            `when`(metrics.bounds).thenReturn(Rect(0, 0, 1000, 500))
+            `when`(metrics.windowInsets).thenReturn(windowInsets)
+            `when`(windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout())).thenReturn(cutout)
+            return displaySize.calc()
+        }
+
+        assertThat(calc(Insets.of(80, 0, 0, 0)), `is`(DisplaySize.Result(1000, 0, 80, true)))
+        assertThat(calc(Insets.of(0, 0, 80, 0)), `is`(DisplaySize.Result(1000, 0, 80, false)))
+        // A cutout at the top does not make the bar shorter
+        assertThat(calc(Insets.of(0, 80, 0, 0)), `is`(DisplaySize.Result(1000, 0, 0, false)))
+    }
 }

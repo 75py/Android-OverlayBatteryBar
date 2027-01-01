@@ -14,6 +14,12 @@ android {
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The same tests run against both versions of the app.
+    flavorDimensions = ["distribution"]
+    productFlavors {
+        play { dimension "distribution" }
+        foss { dimension "distribution" }
+    }
     buildTypes {
         acceptance {
             signingConfig = signingConfigs.debug

@@ -18,7 +18,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  oldest:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [play, foss]
+    env:
+      FLAVOR: ${{ matrix.flavor }}
+      ACCEPTANCE_FLAVOR: ${{ matrix.flavor }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -33,22 +40,35 @@ jobs:
       - name: Run the acceptance tests
         uses: 75py/android-acceptance@555eeddd4edc5c89118e59bbeee010271087f58e # main
         with:
-          build: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
+          build: |
+            name=${FLAVOR^}Acceptance
+            ./gradlew ":app:assemble$name" ":acceptance:assemble$name" --console=plain
           test: |
             adb emu power capacity 50
-            ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.overlaybatterybar.acceptance.OldestAndroid
+            ./gradlew ":acceptance:connected${FLAVOR^}AcceptanceAndroidTest" --console=plain -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.overlaybatterybar.acceptance.OldestAndroid
           android-api: '26'
           only: OldestAndroid
           # On a slow machine a tap can take long enough to count as a long press.
           long-press-timeout: '5000'
-          name: acceptance-results-oldest
+          flavor: ${{ matrix.flavor }}
+          label: ${{ matrix.flavor == 'foss' && 'F-Droid版' || 'Play版' }}
+          name: acceptance-results-oldest-${{ matrix.flavor }}
+
+  # The one check to look at: both versions passed.
+  oldest:
+    needs: test
+    if: ${{ always() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: '[ "${{ needs.test.result }}" = success ]'
 
   # Puts the latest results in the acceptance-results-oldest branch, where GitHub shows them as a page.
   # A separate job, because only this one may write to the repository.
   publish:
-    needs: oldest
+    needs: test
     if: >-
-      !cancelled() && needs.oldest.result != 'skipped' &&
+      !cancelled() && needs.test.result != 'skipped' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:

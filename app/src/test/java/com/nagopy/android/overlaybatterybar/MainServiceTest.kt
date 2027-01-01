@@ -20,6 +20,7 @@ import org.mockito.MockitoAnnotations
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 
@@ -71,7 +72,12 @@ class MainServiceTest {
 
         mainServiceController.startCommand(0, 0)
 
-        verify(batteryBarDelegate, times(1)).start()
+        // A running bar must stop first, or it keeps the old settings
+        inOrder(batteryBarDelegate).apply {
+            verify(batteryBarDelegate).stop()
+            verify(batteryBarDelegate).start()
+        }
+        assertThat(shadowOf(mainServiceController.get()).isStoppedBySelf, `is`(false))
     }
 
 
@@ -82,6 +88,7 @@ class MainServiceTest {
         mainServiceController.startCommand(0, 0)
 
         verify(batteryBarDelegate, never()).start()
+        assertThat(shadowOf(mainServiceController.get()).isStoppedBySelf, `is`(true))
     }
 
     @Test
@@ -95,6 +102,24 @@ class MainServiceTest {
         mainServiceController.get().onConfigurationChanged(mock(Configuration::class.java))
         verify(batteryBarDelegate, times(1)).stop()
         verify(batteryBarDelegate, times(1)).start()
+    }
+
+    @Suppress("DEPRECATION") // Notification.iconLevel
+    @Test
+    fun notificationShowsTheBatteryLevel() {
+        val service = shadowOf(mainServiceController.get())
+        assertThat(service.lastForegroundNotificationId, `is`(1))
+
+        // The callback is set through the mock, so read what the service passed
+        val callback = mockingDetails(batteryBarDelegate).invocations
+            .single { it.method.name == "setBatteryChangedCallback" }
+            .getArgument<(Int, Boolean) -> Unit>(0)
+
+        callback(40, false)
+        assertThat(service.lastForegroundNotification.iconLevel, `is`(40))
+        // The icons with the charging mark start at 1000
+        callback(40, true)
+        assertThat(service.lastForegroundNotification.iconLevel, `is`(1040))
     }
 
 }

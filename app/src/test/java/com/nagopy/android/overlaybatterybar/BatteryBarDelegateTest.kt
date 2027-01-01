@@ -205,6 +205,8 @@ class BatteryBarDelegateTest {
             TestCase(displayWidth = 1000, roundedCorner = 100, cutoutWidth = 0, isCutoutLeft = false, showOnStatusBar = true, batteryLevel = 40, chargeLimit = 80, expectedPosition = 100, expectedWidth = 400),
             TestCase(displayWidth = 1000, roundedCorner = 100, cutoutWidth = 0, isCutoutLeft = false, showOnStatusBar = false, batteryLevel = 80, chargeLimit = 80, expectedPosition = 0, expectedWidth = 1000),
             TestCase(displayWidth = 1000, roundedCorner = 100, cutoutWidth = 0, isCutoutLeft = false, showOnStatusBar = false, batteryLevel = 40, chargeLimit = 80, expectedPosition = 0, expectedWidth = 500),
+            // ステータスバーの下に表示する場合は、ノッチの幅だけ短くする
+            TestCase(displayWidth = 1000, roundedCorner = 100, cutoutWidth = 150, isCutoutLeft = true, showOnStatusBar = false, batteryLevel = 80, chargeLimit = 80, expectedPosition = 0, expectedWidth = 850),
             // 左側にノッチがある場合
             TestCase(displayWidth = 1000, roundedCorner = 100, cutoutWidth = 150, isCutoutLeft = true, showOnStatusBar = true, batteryLevel = 80, chargeLimit = 80, expectedPosition = 150, expectedWidth = 750),
             // 右側にノッチがある場合
@@ -360,6 +362,70 @@ class BatteryBarDelegateTest {
         batteryBarDelegate.updateBatteryLevel()
 
         assertThat(batteryBarDelegate.barView.spec.width, `is`(0))
+    }
+
+    @Test
+    fun updateBatteryLevel_movesTheBarPastTheRoundedCorner() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 100, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.showOnStatusBar()).thenReturn(true)
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+
+        batteryBarDelegate.updateBatteryLevel()
+
+        assertThat(batteryBarDelegate.barView.spec.x, `is`(100))
+    }
+
+    @Test
+    fun updateBatteryLevel_staysBelowTheStatusBarWhenTheSettingIsOff() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 0, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.showOnStatusBar()).thenReturn(false)
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+
+        batteryBarDelegate.updateBatteryLevel()
+
+        assertThat(batteryBarDelegate.barView.spec.allowOutsideBounds, `is`(false))
+    }
+
+    @Test
+    fun receiver_updatesTheBarAndReportsCharging() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 0, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+        val reported = mutableListOf<Pair<Int, Boolean>>()
+        batteryBarDelegate.batteryChangedCallback = { level, isCharging -> reported += level to isCharging }
+        fun receive(level: Int, status: Int) {
+            `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(level)
+            batteryBarDelegate.receiver.onReceive(
+                context, Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_STATUS, status)
+            )
+            assertThat(batteryBarDelegate.barView.spec.width, `is`(level * 10))
+        }
+
+        receive(60, BatteryManager.BATTERY_STATUS_DISCHARGING)
+        receive(70, BatteryManager.BATTERY_STATUS_CHARGING)
+        receive(100, BatteryManager.BATTERY_STATUS_FULL)
+
+        assertThat(reported, `is`(listOf(60 to false, 70 to true, 100 to true)))
+    }
+
+    @Test
+    fun receiver_movesTheBarWhenPowerSaveModeChanges() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 0, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.showOnStatusBar()).thenReturn(true)
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+
+        listOf(true, false).forEach {
+            `when`(powerManager.isPowerSaveMode).thenReturn(it)
+            batteryBarDelegate.receiver.onReceive(context, Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            assertThat(batteryBarDelegate.barView.spec.allowOutsideBounds, `is`(!it))
+        }
     }
 
 }

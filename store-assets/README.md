@@ -4,7 +4,7 @@
 settings screen, draw them again from the code. No emulator is needed:
 
 ```
-./gradlew :app:testDebugUnitTest --tests '*StoreScreenshotTest' -PstoreScreenshots=/tmp/parts
+./gradlew :app:testPlayDebugUnitTest --tests '*StoreScreenshotTest' -PstoreScreenshots=/tmp/parts
 python3 store-assets/render.py /tmp/parts
 ```
 
