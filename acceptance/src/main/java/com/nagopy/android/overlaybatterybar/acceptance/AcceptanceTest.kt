@@ -238,9 +238,7 @@ class AcceptanceTest {
         setPreviewLevel(0)
         assertFalse("The preview is red", device.hasObject(PREVIEW_LEGEND))
         tap(LOW_LEVEL)
-        find(OK)
-        device.waitForIdle()
-        Thread.sleep(SETTLE) // A dialog that is still opening can ignore a tap.
+        waitForDialog()
         // The picker shows a 1 below the chosen 0. A tap on it chooses it.
         tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
         waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
@@ -440,11 +438,17 @@ class AcceptanceTest {
         throw AssertionError("$selector shows $shown, not $text")
     }
 
+    /** A dialog that is still opening can ignore a tap. */
+    private fun waitForDialog() {
+        find(OK)
+        device.waitForIdle()
+        Thread.sleep(SETTLE)
+    }
+
     /** Opens the dialog of a level and types the number into the picker. */
     private fun chooseLevel(level: BySelector, percent: Int, whileOpen: () -> Unit = {}) {
         tap(level)
-        find(OK)
-        device.waitForIdle()
+        waitForDialog()
         whileOpen()
         val field = By.pkg(APP).clazz("android.widget.EditText")
         tap(field)
