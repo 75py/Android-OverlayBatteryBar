@@ -1,0 +1,1 @@
+Display your battery level with a customizable bar on your screen.

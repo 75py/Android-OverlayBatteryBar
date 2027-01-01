@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- One screenshot for Google Play, 1080 x 1920. render.py opens it once per picture. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 1080px; height: 1920px; overflow: hidden; position: relative;
+  font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", sans-serif;
+  color: #0B3B2E; background: linear-gradient(180deg, #E9FBF1 0%, #B9F2D2 45%, #3DDC84 100%);
+}
+/* The grid of the app icon. */
+body::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .45) 0 4px, transparent 4px 154px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .45) 0 4px, transparent 4px 154px);
+}
+header { position: absolute; left: 72px; right: 60px; top: 120px; }
+h1 { font-weight: 700; font-size: 88px; line-height: 1.2; }
+:lang(en) h1 { font-size: 84px; line-height: 1.12; }
+main { position: absolute; left: 60px; right: 60px; top: 430px; }
+.card { background: #E0E1F9; top: 160px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(11, 59, 46, .28); }
+.card img { display: block; width: 100%; }
+.card.setting { background: #F1EFF7; padding: 20px 24px 8px; }
+.phone {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 0; width: 800px; height: 1560px;
+  border: 16px solid #1B1B21; border-radius: 76px; overflow: hidden; background: #1B1B21;
+  box-shadow: 0 30px 80px rgba(11, 59, 46, .38);
+}
+.phone img { display: block; width: 100%; }
+.phone.whole { width: 680px; height: auto; border-radius: 64px; }
+.status { height: 84px; display: flex; align-items: center; padding: 18px 48px 0; color: #fff; font-size: 30px; font-weight: 500; }
+.status span { flex: 1; }
+.status svg { height: 28px; margin-left: 12px; fill: #fff; }
+.bar { position: absolute; left: 0; top: 0; height: 18px; background: #fff; }
+.app { background: #F6F7FB; height: 100%; padding: 44px 40px; }
+.app i { display: block; background: #D5D8E4; border-radius: 12px; height: 26px; margin-bottom: 24px; }
+.app .picture { height: 330px; background: linear-gradient(135deg, #9FB4E8, #D9C7EE); border-radius: 28px; margin-bottom: 44px; }
+</style>
+<body>
+<header><h1></h1></header>
+<main></main>
+<template id="over-an-app">
+  <div class="phone">
+    <div class="status"><span>12:00</span>
+      <svg viewBox="0 0 16 12"><path d="M8 12 0 3a12 12 0 0 1 16 0z"/></svg>
+      <svg viewBox="0 0 9 14"><path d="M3 0h3v1.5h2a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V2.5a1 1 0 0 1 1-1h2z"/></svg>
+    </div>
+    <div class="bar" style="width: 60%"></div>
+    <div class="app">
+      <i style="width: 55%; height: 44px"></i><div class="picture"></div>
+      <i></i><i></i><i style="width: 92%"></i><i style="width: 64%; margin-bottom: 60px"></i>
+      <i></i><i style="width: 96%"></i><i></i><i style="width: 40%"></i>
+    </div>
+  </div>
+</template>
+<script>
+window.show = async ({ lang, title, parts }) => {
+  document.documentElement.lang = lang;
+  document.querySelector("h1").innerText = title;
+  const main = document.querySelector("main");
+  for (const [kind, source] of parts) {
+    if (kind === "over-an-app") {
+      main.append(document.getElementById(kind).content.cloneNode(true));
+      continue;
+    }
+    const part = document.createElement("div");
+    part.className = kind;
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    part.append(image);
+    main.append(part);
+  }
+  await document.fonts.ready;
+};
+</script>
