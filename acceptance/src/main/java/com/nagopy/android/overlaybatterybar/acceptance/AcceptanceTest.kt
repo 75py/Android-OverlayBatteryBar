@@ -123,7 +123,7 @@ class AcceptanceTest {
         screenshot("bar")
 
         device.pressHome()
-        find(By.pkg(device.launcherPackageName))
+        find(HOME_APP)
         waitForHalfWidth()
         screenshot("over-the-home-screen")
 
@@ -208,7 +208,7 @@ class AcceptanceTest {
         screenshot("below-the-limit")
 
         goHome()
-        find(By.pkg(device.launcherPackageName))
+        find(HOME_APP)
         waitForRedBar(2 * half.width, 50 / 80.0)
         screenshot("over-the-home-screen")
 
@@ -767,6 +767,9 @@ class AcceptanceTest {
         }
 
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        /** Android 7.0 has an older home app. Its name cannot be asked for: Android 17 can answer with the settings. */
+        private val HOME_APP: BySelector =
+            By.pkg(Pattern.compile("com.google.android.apps.nexuslauncher|com.android.launcher3|com.google.android.googlequicksearchbox"))
         private const val SETTINGS = "com.android.settings"
         private val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
