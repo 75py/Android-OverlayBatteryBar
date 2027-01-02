@@ -14,6 +14,7 @@ An Android app that draws the battery level as a bar over other apps. README.md 
 - **Texts that users read are short and plain**, in Japanese and English: name the feature, then stop. No slogans, and no explanation of what the screen already shows.
 - **Releases are made outside this repository.** Do not create tags or GitHub Releases, and do not add signing keys or publishing steps.
 - **GitHub Actions are pinned to a commit hash**, with the version in a comment. Keep that for new ones.
+- **The `merge-guard` check decides which pull requests need the owner.** Its rules are in `.github/merge-guard/merge_guard.py`. When it waits for the owner, leave it waiting. Do not split, rename or reshape a change to get around it.
 
 ## Good to know
 
