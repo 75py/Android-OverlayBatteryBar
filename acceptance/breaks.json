@@ -100,6 +100,20 @@
   ]
  },
  {
+  "id": "preview-always-full-when-low",
+  "what": "プレビューの赤いバーが、残量に関係なくいつもいっぱいになる",
+  "expect": [
+   "previewShowsTheBarAtOtherLevels"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarPreviewView.kt",
+    "setRemaining(it)",
+    "setRemaining(1f)"
+   ]
+  ]
+ },
+ {
   "id": "thickness-ignored",
   "what": "バーの太さの設定が効かない",
   "expect": [
@@ -180,6 +194,20 @@
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainService.kt",
     "        super.onConfigurationChanged(newConfig)\n        batteryBarDelegate.stop()\n        batteryBarDelegate.start()\n",
     "        super.onConfigurationChanged(newConfig)\n"
+   ]
+  ]
+ },
+ {
+  "id": "width-of-the-first-screen",
+  "what": "折りたたみ端末を開いても、バーの長さが閉じたときの画面のまま",
+  "expect": [
+   "barStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/DisplaySize.kt",
+    "    fun calc(): Result {\n        val displayWidth = getDisplayWidth()\n",
+    "    private val firstWidth by lazy { getDisplayWidth() }\n\n    fun calc(): Result {\n        val displayWidth = firstWidth\n"
    ]
   ]
  },
