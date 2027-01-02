@@ -9,8 +9,6 @@ on:
       breaks:
         description: '"needed" for what the branch changes, "all", or ids with commas between them'
         default: needed
-  push:
-    branches: [claude/project-thread-16tu48]
 
 permissions:
   contents: read
@@ -30,9 +28,9 @@ jobs:
         with:
           persist-credentials: false
       - id: breaks
-        uses: 75py/android-acceptance/breaks@267b3992786b7d0c1f32f0fa74dc32186246fa7d # main
+        uses: 75py/android-acceptance/breaks@439dbbfddea6411f579f6b6d2b90cc973b75b1ad # main
         with:
-          list: ${{ inputs.breaks || 'needed' }}
+          list: ${{ inputs.breaks }}
 
   acceptance:
     needs: list
@@ -58,8 +56,20 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      # Maven Central often refuses the build machines (429). Google's official copy has the same files.
+      - name: Get libraries from Google's copy of Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-central-copy.gradle <<'EOF'
+          def copy = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories { google(); maven { url = copy }; gradlePluginPortal() }
+            settings.dependencyResolutionManagement.repositories { google(); maven { url = copy } }
+          }
+          allprojects { buildscript.repositories { google(); maven { url = copy } } }
+          EOF
       - name: Run the acceptance tests
-        uses: 75py/android-acceptance@267b3992786b7d0c1f32f0fa74dc32186246fa7d # main
+        uses: 75py/android-acceptance@439dbbfddea6411f579f6b6d2b90cc973b75b1ad # main
         with:
           break: ${{ matrix.id }}
           build: |
@@ -69,7 +79,8 @@ jobs:
           apk: app/build/outputs/apk/play/acceptance/app-play-acceptance.apk
           test: |
             adb emu power capacity 50
-            ./gradlew ":acceptance:connected${FLAVOR^}AcceptanceAndroidTest" --console=plain
+            # The next test must run, too, when the break makes this one fail.
+            ./gradlew ":acceptance:connected${FLAVOR^}AcceptanceAndroidTest" --console=plain || true
             python3 scripts/restart-test.py
           # On a slow machine a tap can take long enough to count as a long press.
           long-press-timeout: '5000'
@@ -96,8 +107,20 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      # Maven Central often refuses the build machines (429). Google's official copy has the same files.
+      - name: Get libraries from Google's copy of Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-central-copy.gradle <<'EOF'
+          def copy = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories { google(); maven { url = copy }; gradlePluginPortal() }
+            settings.dependencyResolutionManagement.repositories { google(); maven { url = copy } }
+          }
+          allprojects { buildscript.repositories { google(); maven { url = copy } } }
+          EOF
       - name: Run the update tests
-        uses: 75py/android-acceptance@267b3992786b7d0c1f32f0fa74dc32186246fa7d # main
+        uses: 75py/android-acceptance@439dbbfddea6411f579f6b6d2b90cc973b75b1ad # main
         with:
           break: ${{ matrix.id }}
           module: update
