@@ -212,6 +212,20 @@
   ]
  },
  {
+  "id": "menu-with-words",
+  "what": "幅の広い画面で、メニューのボタンに「MORE」の文字が付く",
+  "expect": [
+   "settingsCanBeChangedInLandscape"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/menu/activity_main.xml",
+    "app:showAsAction=\"ifRoom\"",
+    "app:showAsAction=\"withText|ifRoom\""
+   ]
+  ]
+ },
+ {
   "id": "crash-when-android-restarts-it",
   "what": "裏でAndroidに起動し直されると、落ち続けてバーが戻らない",
   "expect": [
