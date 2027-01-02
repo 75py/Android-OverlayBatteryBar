@@ -245,15 +245,9 @@ class AcceptanceTest {
         assertFalse("The preview is red", device.hasObject(PREVIEW_LEGEND))
         tap(LOW_LEVEL)
         waitForDialog()
-        // The picker shows a 1 below the chosen 0. A tap on it chooses it. In about one of ten runs, the 0 stayed.
-        val one = By.pkg(APP).clazz("android.widget.Button").text("1")
-        val chosen = By.pkg(APP).clazz("android.widget.EditText")
-        tap(one)
-        if (runCatching { waitForText(chosen, "1", TYPING_TIMEOUT) }.isFailure) {
-            noteRetry("The level stayed after a tap on the 1 below it")
-            tap(one)
-            waitForText(chosen, "1")
-        }
+        // The picker shows a 1 below the chosen 0. A tap on it chooses it.
+        tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
         Thread.sleep(SHORT / 2) // It still turns.
         screenshot("dialog")
         tap(OK)
