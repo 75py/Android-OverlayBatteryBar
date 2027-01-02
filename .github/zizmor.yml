@@ -1,0 +1,13 @@
+rules:
+  # The comment behind a pinned commit has to name the version it belongs to. android-acceptance has no
+  # versions, only main, so every change there would fail these files.
+  ref-version-mismatch:
+    ignore:
+      - acceptance.yml
+      - acceptance-oldest.yml
+      - update.yml
+  # merge-guard has to run the rules of main, so that a pull request cannot change them for itself.
+  # It never checks out or runs code of the pull request.
+  dangerous-triggers:
+    ignore:
+      - merge-guard.yml

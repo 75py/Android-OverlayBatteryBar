@@ -10,6 +10,7 @@ An Android app that draws the battery level as a bar over other apps. README.md 
 - **A change to what the app keeps (settings, records, permissions, widgets, tiles) includes its test in `update/` and its row in `update/CHECKLIST.md`** (in Japanese).
 - **A change to logic includes a unit test** that fails without the change. There is no coverage target, so do not add tests that only repeat the code.
 - **The age signal changes nothing in the app.** The answer is thrown away. Do not store, send, show or branch on it. README has the reason and the place.
+- **The records of the release builds change only on purpose.** `app/play-release-manifest.xml`, `app/foss-release-manifest.xml` and `app/gradle.lockfile` hold their permissions, components and libraries. When the Guardrails check fails, find the cause first. Update a record only if the change is intended, and name it in the pull request. Do not silence a finding to get green.
 - **Raising `versionCode` includes release notes** in `metadata/ja-JP/changelogs/<versionCode>.txt` and `metadata/en-US/changelogs/<versionCode>.txt`, up to 500 characters each. List only what users notice, compared with the version now on Google Play, as plain `・` (Japanese) and `•` (English) bullets.
 - **Screens follow Material Design** and stay simple.
 - **Texts that users read are short and plain**, in Japanese and English: name the feature, then stop. No slogans, and no explanation of what the screen already shows.
