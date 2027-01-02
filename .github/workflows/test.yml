@@ -22,6 +22,12 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
         cache: gradle
+        # A cache of its own. The acceptance tests fill the other one without the libraries of the unit tests, and
+        # downloading those in every run gets "429 Too Many Requests" from Maven Central.
+        cache-dependency-path: |
+          **/*.gradle*
+          **/gradle-wrapper.properties
+          .github/workflows/test.yml
     # Robolectric downloads Android from Maven Central while the tests run. That fails now and then.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

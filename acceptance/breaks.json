@@ -93,9 +93,9 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "    private fun onSettingChanged() {\n        updateState()\n",
-    "    private fun onSettingChanged() {\n"
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/Preview.kt",
+    "    val bar = BatteryBarShape(level, settings.fullLevel, settings.lowLevel)\n",
+    "    val old = remember(settings.areSettingsEnabled) { settings }\n    val bar = BatteryBarShape(level, old.fullLevel, old.lowLevel)\n"
    ]
   ]
  },
