@@ -1,0 +1,74 @@
+[
+ {
+  "name": "before-phone-portrait-normal",
+  "top": 0,
+  "left": 0,
+  "right": 1080,
+  "screen": [
+   1080,
+   2400
+  ],
+  "window": [
+   "[0,0][1080,6]"
+  ],
+  "status": [
+   79,
+   91,
+   146
+  ]
+ },
+ {
+  "name": "before-phone-portrait-saver",
+  "top": 63,
+  "left": 0,
+  "right": 1080,
+  "screen": [
+   1080,
+   2400
+  ],
+  "window": [
+   "[0,63][1080,69]"
+  ],
+  "status": [
+   79,
+   91,
+   146
+  ]
+ },
+ {
+  "name": "after-phone-portrait-normal",
+  "top": 0,
+  "left": 0,
+  "right": 1080,
+  "screen": [
+   1080,
+   2400
+  ],
+  "window": [
+   "[0,0][1080,6]"
+  ],
+  "status": [
+   79,
+   91,
+   146
+  ]
+ },
+ {
+  "name": "after-phone-portrait-saver",
+  "top": 0,
+  "left": 0,
+  "right": 1080,
+  "screen": [
+   1080,
+   2400
+  ],
+  "window": [
+   "[0,0][1080,6]"
+  ],
+  "status": [
+   79,
+   91,
+   146
+  ]
+ }
+]
