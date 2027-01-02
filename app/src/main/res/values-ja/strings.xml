@@ -18,6 +18,8 @@
     <string name="preview_level">残量を変えて試す</string>
     <string name="preview_remaining">残り</string>
     <string name="preview_used">減った分</string>
+    <string name="action_more">その他のオプション</string>
     <string name="action_back">戻る</string>
     <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="action_license">オープンソースライセンス</string>
 </resources>

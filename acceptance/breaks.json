@@ -265,5 +265,19 @@
     "        Text(stringResource(title), Modifier.weight(1f), fontSize = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))\n        Switch("
    ]
   ]
+ },
+ {
+  "id": "menu-not-translated",
+  "what": "日本語の設定でも、メニューの項目が英語になる",
+  "expect": [
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"action_license\">オープンソースライセンス</string>\n",
+    ""
+   ]
+  ]
  }
 ]

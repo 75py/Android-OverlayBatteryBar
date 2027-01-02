@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import java.util.regex.Pattern
 import kotlin.math.abs
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -13,15 +16,30 @@ import org.junit.BeforeClass
 
 /** Measures the bar on the screen and uses the sliders of the app. */
 abstract class BarDevice : UpdateDevice() {
-    /** Material's sliders say that they are invisible and only their thumbs are not. UiAutomator then skips both. */
+    /**
+     * The sliders up to 1.3.1 say that they are invisible and only their thumbs are not. UiAutomator then skips both.
+     * So this looks at all parts of the screen.
+     */
     private fun findSlider(id: String): AccessibilityNodeInfo {
         val end = System.currentTimeMillis() + TIMEOUT
         do {
-            instrumentation.uiAutomation.rootInActiveWindow
-                ?.findAccessibilityNodeInfosByViewId("$APP:id/$id")?.firstOrNull()?.let { return it }
+            instrumentation.uiAutomation.rootInActiveWindow?.withChildren()
+                ?.firstOrNull { it.viewIdResourceName in setOf(id, "$APP:id/$id") }?.let { return it }
             Thread.sleep(POLL)
         } while (System.currentTimeMillis() < end)
         throw AssertionError("Not on the screen: $id")
+    }
+
+    private fun AccessibilityNodeInfo.withChildren(): Sequence<AccessibilityNodeInfo> = sequence {
+        yield(this@withChildren)
+        for (i in 0 until childCount) getChild(i)?.let { yieldAll(it.withChildren()) }
+    }
+
+    /** The text of a button is a part of its own inside the button since the screens are made with Compose. */
+    protected fun textOf(selector: BySelector): String {
+        val text = find(selector).run { text ?: findObject(By.text(Pattern.compile(".+")))?.text }
+        assertNotNull("$selector has no text", text)
+        return text!!
     }
 
     /** Where the thumb is, as seen by a screen reader. */
@@ -91,6 +109,9 @@ abstract class BarDevice : UpdateDevice() {
     }
 
     companion object {
+        /** A part of the screen. Up to 1.3.1, the name of the app is in front of its ID. */
+        fun part(id: String): BySelector = By.res(Pattern.compile("(\\Q$APP:id/\\E)?$id"))
+
         /** The white bar would not show on the bright wallpaper. */
         @BeforeClass
         @JvmStatic

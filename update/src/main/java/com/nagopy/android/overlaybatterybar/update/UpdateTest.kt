@@ -45,7 +45,7 @@ class UpdateTest : BarDevice() {
         goHome()
         update()
         openApp()
-        assertFalse("The app asks for the permission again", device.hasObject(By.res(APP, "permission_card")))
+        assertFalse("The app asks for the permission again", device.hasObject(part("permission_card")))
         assertTrue("The switch is off", find(MAIN_SWITCH).isChecked)
         assertEquals("The settings changed", before, settings())
         waitForBar { it.isLike(bar) }
@@ -96,18 +96,18 @@ class UpdateTest : BarDevice() {
 
     /** What the screen says about each setting. */
     private fun settings() = mapOf(
-        "Show as full" to find(FULL_LEVEL).text,
-        "Turn red when low" to find(LOW_LEVEL).text,
+        "Show as full" to textOf(FULL_LEVEL),
+        "Turn red when low" to textOf(LOW_LEVEL),
         // The app keeps whole pixels. Until it is opened again, the slider shows exactly where it was tapped.
         "Bar thickness" to "${sliderValue(THICKNESS_SLIDER).toFloat().roundToInt()} px",
         "Overlap the status bar" to find(STATUS_BAR_SWITCH).isChecked.toString(),
     )
 
     private companion object {
-        val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
-        val FULL_LEVEL = By.res(APP, "button_full_level")
-        val LOW_LEVEL = By.res(APP, "button_low_level")
-        val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
+        val MAIN_SWITCH = part("switch_battery_bar")
+        val FULL_LEVEL = part("button_full_level")
+        val LOW_LEVEL = part("button_low_level")
+        val STATUS_BAR_SWITCH = part("switch_show_on_status_bar")
         const val FULL_LEVEL_SLIDER = "slider_full_level"
         const val LOW_LEVEL_SLIDER = "slider_low_level"
         const val THICKNESS_SLIDER = "slider_bar_thickness"
