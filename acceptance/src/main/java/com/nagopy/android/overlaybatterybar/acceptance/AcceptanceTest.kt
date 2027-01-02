@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.LocaleList
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -244,7 +247,7 @@ class AcceptanceTest {
         tap(LOW_LEVEL)
         waitForDialog()
         // The picker shows a 1 below the chosen 0. A tap on it chooses it.
-        tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        tapQuickly(By.pkg(APP).clazz("android.widget.Button").text("1"))
         waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
         Thread.sleep(SHORT / 2) // It still turns.
         screenshot("dialog")
@@ -479,11 +482,11 @@ class AcceptanceTest {
     /** On a busy emulator, the picker sometimes stays as it was, although the dialog is open. Then try again, like a person. */
     private fun typeInto(field: BySelector, text: String) {
         repeat(2) {
-            tap(field)
+            tapQuickly(field)
             device.executeShellCommand("input text $text")
             if (runCatching { waitForText(field, text, TYPING_TIMEOUT) }.isSuccess) return
         }
-        tap(field)
+        tapQuickly(field)
         device.executeShellCommand("input text $text")
         waitForText(field, text)
     }
@@ -696,6 +699,23 @@ class AcceptanceTest {
             }
         }
         find(selector).click()
+    }
+
+    /**
+     * NumberPicker ignores a tap of 100 ms or longer, and a tap of UiAutomator takes longer on a busy emulator.
+     * The times in these events say 50 ms, however long it really takes.
+     */
+    private fun tapQuickly(selector: BySelector) {
+        device.waitForIdle()
+        val center = find(selector).visibleCenter
+        val down = SystemClock.uptimeMillis()
+        for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
+            Thread.sleep((time - SystemClock.uptimeMillis()).coerceAtLeast(0))
+            val event = MotionEvent.obtain(down, time, action, center.x.toFloat(), center.y.toFloat(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            assertTrue("The tap did not arrive", instrumentation.uiAutomation.injectInputEvent(event, true))
+            event.recycle()
+        }
     }
 
     /** Closes the device with its hinge, so Android switches to the cover display. */

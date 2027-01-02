@@ -92,6 +92,8 @@ interface SettingsActions {
 fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsActions) {
     // Starts with what the real bar shows. After a rotation, the chosen level comes back.
     var previewLevel by rememberSaveable { mutableFloatStateOf(batteryLevel.toFloat()) }
+    // Kept here, because the settings are another part of the screen after a rotation and would forget it
+    var openDialog by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         // The acceptance tests find the tags as resource IDs
@@ -109,7 +111,7 @@ fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsAct
                 // In a small window, such as half of a split screen, the preview would leave no room for the settings
                 val hasRoom = maxHeight >= 480.dp
                 Column {
-                    Settings(state, actions, Modifier.weight(1f), if (hasRoom) 0.dp else bottom)
+                    Settings(state, actions, { openDialog = it }, Modifier.weight(1f), if (hasRoom) 0.dp else bottom)
                     // The preview stays on the screen while the settings scroll, so that every change shows right away.
                     // Its background continues behind the navigation bar.
                     if (hasRoom) {
@@ -123,7 +125,7 @@ fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsAct
         } else {
             // Below the settings, the preview would leave too little height for them
             Row(top) {
-                Settings(state, actions, Modifier.weight(3f), bottom)
+                Settings(state, actions, { openDialog = it }, Modifier.weight(3f), bottom)
                 Column(
                     Modifier
                         .weight(2f)
@@ -134,6 +136,12 @@ fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsAct
                 }
             }
         }
+    }
+
+    val closeDialog = { openDialog = null }
+    when (openDialog) {
+        FULL_LEVEL -> LevelDialog(R.string.full_level, 1..100, state.fullLevel, actions::setFullLevel, closeDialog)
+        LOW_LEVEL -> LevelDialog(R.string.low_level, 0 until state.fullLevel, state.lowLevel, actions::setLowLevel, closeDialog)
     }
 
     var isPermissionDialogOpen by rememberSaveable { mutableStateOf(!state.canDrawOverlays) }
@@ -174,6 +182,7 @@ private fun Menu(actions: SettingsActions) = Box {
 private fun Settings(
     state: SettingsState,
     actions: SettingsActions,
+    openDialog: (String) -> Unit,
     modifier: Modifier,
     bottomInset: Dp,
 ) {
@@ -204,18 +213,18 @@ private fun Settings(
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 LevelSetting(
-                    "full_level", R.string.full_level,
+                    FULL_LEVEL, R.string.full_level,
                     stringResource(if (state.fullLevel == 100) R.string.level else R.string.full_level_value, state.fullLevel),
-                    state.fullLevel, 1..100, minByTouch = LEVEL_STEP, state.areSettingsEnabled, actions::setFullLevel,
+                    state.fullLevel, 1..100, minByTouch = LEVEL_STEP, state.areSettingsEnabled, actions::setFullLevel, openDialog,
                 )
                 LevelSetting(
-                    "low_level", R.string.low_level,
+                    LOW_LEVEL, R.string.low_level,
                     if (state.lowLevel == 0) {
                         stringResource(R.string.low_level_off)
                     } else {
                         stringResource(R.string.low_level_value, state.lowLevel)
                     },
-                    state.lowLevel, 0 until state.fullLevel, minByTouch = 0, state.areSettingsEnabled, actions::setLowLevel,
+                    state.lowLevel, 0 until state.fullLevel, minByTouch = 0, state.areSettingsEnabled, actions::setLowLevel, openDialog,
                 )
                 SettingTitle(R.string.bar_thickness, state.areSettingsEnabled, Modifier.padding(top = 8.dp))
                 SettingSlider(
@@ -305,14 +314,14 @@ private fun LevelSetting(
     minByTouch: Int,
     enabled: Boolean,
     onChoose: (Int) -> Unit,
+    openDialog: (String) -> Unit,
 ) {
-    var isDialogOpen by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.testTag("setting_$tag")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SettingTitle(title, enabled, Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             OutlinedButton(
-                onClick = { isDialogOpen = true },
+                onClick = { openDialog(tag) },
                 modifier = Modifier
                     .testTag("button_$tag")
                     .minimumInteractiveComponentSize()
@@ -328,16 +337,6 @@ private fun LevelSetting(
             }
         }
         LevelSlider(level, minByTouch, onChoose, title, enabled, Modifier.testTag("slider_$tag"))
-    }
-    if (isDialogOpen) {
-        LevelDialog(
-            title, range, level,
-            onChoose = {
-                isDialogOpen = false
-                onChoose(it)
-            },
-            onDismiss = { isDialogOpen = false },
-        )
     }
 }
 
@@ -374,6 +373,7 @@ private fun LevelDialog(@StringRes title: Int, range: IntRange, level: Int, onCh
                 onClick = {
                     picker?.clearFocus() // Takes over a number that is still being typed
                     onChoose(picker?.value ?: chosen)
+                    onDismiss()
                 },
                 modifier = Modifier.testTag("dialog_ok"),
             ) {
@@ -400,4 +400,6 @@ private fun OverlayPermissionDialog(onGrant: () -> Unit, onDismiss: () -> Unit) 
     )
 }
 
+private const val FULL_LEVEL = "full_level"
+private const val LOW_LEVEL = "low_level"
 const val DISABLED_ALPHA = 0.38f

@@ -272,6 +272,23 @@ class MainActivityTest {
         }
     }
 
+    /** The settings are in another place of the screen in landscape. The open dialog still comes back. */
+    @Test
+    fun levelDialog_staysOpenWhenTheDeviceTurns() {
+        turnOn()
+        setLevels(full = 100, low = 15)
+        launch()
+        screen.onNodeWithTag("button_low_level").performClick()
+        screen.onNodeWithTag("dialog_ok").assertExists()
+
+        RuntimeEnvironment.setQualifiers("+land")
+        shown!!.recreate()
+
+        screen.onNodeWithTag("dialog_ok").performClick()
+        verify(userSettings).setLowBatteryLimit(15)
+        screen.onNodeWithTag("dialog_ok").assertDoesNotExist()
+    }
+
     /** The bright share of the red bar that the preview really draws, or null if the bar is not red. */
     private fun drawnRemaining(): Float? {
         screen.waitForIdle()
