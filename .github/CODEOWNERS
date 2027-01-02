@@ -1,0 +1,6 @@
+# Every change needs the approval of the owner. The ruleset of main requires it.
+* @75py
+
+# These reach neither the app nor the tests, so they have no owner.
+/.github/dependabot.yml
+.gitignore
