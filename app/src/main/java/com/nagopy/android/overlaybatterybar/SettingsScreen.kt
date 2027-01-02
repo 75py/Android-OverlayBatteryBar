@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,8 +93,9 @@ interface SettingsActions {
 fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsActions) {
     // Starts with what the real bar shows. After a rotation, the chosen level comes back.
     var previewLevel by rememberSaveable { mutableFloatStateOf(batteryLevel.toFloat()) }
-    // Kept here, because the settings are another part of the screen after a rotation and would forget it
+    // Kept here, because the settings are another part of the screen after a rotation and would forget them
     var openDialog by rememberSaveable { mutableStateOf<String?>(null) }
+    val scrollState = rememberScrollState()
 
     Scaffold(
         // The acceptance tests find the tags as resource IDs
@@ -111,7 +113,7 @@ fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsAct
                 // In a small window, such as half of a split screen, the preview would leave no room for the settings
                 val hasRoom = maxHeight >= 480.dp
                 Column {
-                    Settings(state, actions, { openDialog = it }, Modifier.weight(1f), if (hasRoom) 0.dp else bottom)
+                    Settings(state, actions, { openDialog = it }, scrollState, Modifier.weight(1f), if (hasRoom) 0.dp else bottom)
                     // The preview stays on the screen while the settings scroll, so that every change shows right away.
                     // Its background continues behind the navigation bar.
                     if (hasRoom) {
@@ -125,7 +127,7 @@ fun SettingsScreen(state: SettingsState, batteryLevel: Int, actions: SettingsAct
         } else {
             // Below the settings, the preview would leave too little height for them
             Row(top) {
-                Settings(state, actions, { openDialog = it }, Modifier.weight(3f), bottom)
+                Settings(state, actions, { openDialog = it }, scrollState, Modifier.weight(3f), bottom)
                 Column(
                     Modifier
                         .weight(2f)
@@ -183,12 +185,14 @@ private fun Settings(
     state: SettingsState,
     actions: SettingsActions,
     openDialog: (String) -> Unit,
+    scrollState: ScrollState,
     modifier: Modifier,
     bottomInset: Dp,
 ) {
     Column(
         modifier
-            .verticalScroll(rememberScrollState())
+            .testTag("settings")
+            .verticalScroll(scrollState)
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + bottomInset),
     ) {
         if (!state.canDrawOverlays) PermissionCard(actions::openOverlayPermissionSettings)

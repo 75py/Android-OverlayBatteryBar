@@ -1,6 +1,8 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.content.Intent
+import android.os.Bundle
+import android.os.Parcel
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -11,8 +13,10 @@ import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.SpanStyle
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,6 +26,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestRunner::class)
 class LicensesActivityTest {
@@ -79,6 +84,45 @@ class LicensesActivityTest {
         })
         for (library in libraries) list.performScrollToNode(hasText(library.coordinate, substring = true))
     }
+
+    @Test
+    fun turning_keepsThePlaceInTheListAndInTheLicense() = keepsThePlace { activity ->
+        RuntimeEnvironment.setQualifiers("+land")
+        activity.recreate()
+    }
+
+    /** Android closes an app in the background to free memory, and gives it what it saved when the person comes back. */
+    @Test
+    fun restartingTheApp_keepsThePlaceInTheListAndInTheLicense() = keepsThePlace { activity ->
+        val saved = Bundle()
+        activity.pause().stop().saveInstanceState(saved).destroy()
+        val parcel = Parcel.obtain()
+        parcel.writeBundle(saved)
+        parcel.setDataPosition(0)
+        Robolectric.buildActivity(LicensesActivity::class.java, activity.get().intent)
+            .setup(parcel.readBundle(javaClass.classLoader)!!)
+    }
+
+    private fun keepsThePlace(change: (ActivityController<LicensesActivity>) -> ActivityController<LicensesActivity>) {
+        // Like after a touch. With a keyboard, the focus would scroll the screen.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+        val timber = licenses.libraries().single { it.name == "Timber" }.coordinate
+        for ((tag, intent) in listOf("licenses" to Intent(), "license" to Intent().putExtra("library", timber))) {
+            RuntimeEnvironment.setQualifiers("+port")
+            val activity = Robolectric.buildActivity(LicensesActivity::class.java, intent).setup()
+            screen.onNodeWithTag(tag).performScrollToIndex(8)
+            val place = placeIn(tag)
+            assertTrue("$tag did not scroll", place > 0)
+
+            val changed = change(activity)
+
+            assertEquals(tag, place, placeIn(tag))
+            changed.pause().stop().destroy()
+        }
+    }
+
+    private fun placeIn(tag: String) =
+        screen.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     @Test
     fun addressesInALicenseCanBeOpened() {

@@ -3,9 +3,15 @@ package com.nagopy.android.overlaybatterybar
 import android.Manifest
 import android.graphics.Canvas
 import android.os.Build
+import android.os.Bundle
+import android.os.Parcel
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertRangeInfoEquals
@@ -21,6 +27,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
+import androidx.core.view.children
+import androidx.test.platform.app.InstrumentationRegistry
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -41,6 +49,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSettings
 import kotlin.math.roundToInt
 
@@ -272,21 +281,103 @@ class MainActivityTest {
         }
     }
 
-    /** The settings are in another place of the screen in landscape. The open dialog still comes back. */
     @Test
-    fun levelDialog_staysOpenWhenTheDeviceTurns() {
+    fun turning_keepsTheScreenAsItWas() = keepsTheScreenAsItWas { recreateWith("+land") }
+
+    @Test
+    fun unfolding_keepsTheScreenAsItWas() = keepsTheScreenAsItWas { recreateWith("+w840dp-h480dp-land") }
+
+    @Test
+    fun restartingTheApp_keepsTheScreenAsItWas() = keepsTheScreenAsItWas(::restartTheApp)
+
+    /** The settings are in another place of the screen in landscape, which must not make them forget anything. */
+    private fun keepsTheScreenAsItWas(change: () -> Unit) {
+        // Like after a touch. With a keyboard, the focus would scroll the screen.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+        RuntimeEnvironment.setQualifiers("w411dp-h600dp-port")
+        turnOn()
+        setLevels(full = 100, low = 15)
+        launch()
+        screen.onNodeWithTag("slider_preview_level").performSemanticsAction(SemanticsActions.SetProgress) { it(7f) }
+        screen.onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 50f) }
+        screen.onNodeWithTag("button_low_level").performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+        // Typed, but not taken over yet
+        typedNumber().run {
+            requestFocus()
+            setText("42")
+        }
+        assertEquals(50f, scrollPosition())
+
+        change()
+
+
+        assertEquals(50f, scrollPosition())
+        screen.onNodeWithTag("preview_level_value").assertTextEquals("7%")
+        assertEquals("42", typedNumber().text.toString())
+        screen.onNodeWithTag("dialog_ok").performClick()
+        verify(userSettings).setLowBatteryLimit(42)
+        screen.onNodeWithTag("dialog_ok").assertDoesNotExist()
+    }
+
+    @Test
+    fun restartingTheApp_keepsTheChosenNumber() {
         turnOn()
         setLevels(full = 100, low = 15)
         launch()
         screen.onNodeWithTag("button_low_level").performClick()
-        screen.onNodeWithTag("dialog_ok").assertExists()
+        screen.waitForIdle()
+        typedNumber().run {
+            requestFocus()
+            setText("16")
+            clearFocus() // Takes over the number
+        }
 
-        RuntimeEnvironment.setQualifiers("+land")
-        shown!!.recreate()
+        restartTheApp()
 
         screen.onNodeWithTag("dialog_ok").performClick()
-        verify(userSettings).setLowBatteryLimit(15)
+        verify(userSettings).setLowBatteryLimit(16)
+    }
+
+    /** A dismissed dialog does not come back, and an open one does. */
+    @Test
+    fun permissionDialog_staysAsItWasWhenTheDeviceTurns() {
+        ShadowSettings.setCanDrawOverlays(false)
+        launch()
+        recreateWith("+land")
+        screen.onNodeWithTag("dialog_ok").assertExists()
+
+        ShadowDialog.getLatestDialog().onBackPressed()
         screen.onNodeWithTag("dialog_ok").assertDoesNotExist()
+        recreateWith("+port")
+        screen.onNodeWithTag("dialog_ok").assertDoesNotExist()
+    }
+
+    private fun scrollPosition() =
+        screen.onNodeWithTag("settings").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    /** The field of the number picker in the open dialog. */
+    private fun typedNumber(): EditText {
+        fun find(view: View): EditText? =
+            view as? EditText ?: (view as? ViewGroup)?.children?.firstNotNullOfOrNull(::find)
+        return find(ShadowDialog.getLatestDialog().window!!.decorView)!!
+    }
+
+    private fun recreateWith(qualifiers: String) {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        shown!!.recreate()
+        screen.waitForIdle()
+    }
+
+    /** Android closes an app in the background to free memory, and gives it what it saved when the person comes back. */
+    private fun restartTheApp() {
+        val saved = Bundle()
+        shown!!.pause().stop().saveInstanceState(saved).destroy()
+        val parcel = Parcel.obtain()
+        parcel.writeBundle(saved)
+        parcel.setDataPosition(0)
+        shown = Robolectric.buildActivity(MainActivity::class.java).setup(parcel.readBundle(javaClass.classLoader)!!)
+        screen.waitForIdle()
     }
 
     /** The bright share of the red bar that the preview really draws, or null if the bar is not red. */
