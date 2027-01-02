@@ -40,6 +40,7 @@ class LicensesActivity : ComponentActivity() {
         val licenses = Licenses(assets)
         val libraries = licenses.libraries()
         val library = intent.getStringExtra(LIBRARY)?.let { chosen -> libraries.find { it.coordinate == chosen } }
+        if (library != null) title = library.name // Screen readers say it
         // finish() goes from a license back to the list, where the person left it
         setContent {
             AppTheme {

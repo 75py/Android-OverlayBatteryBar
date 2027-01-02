@@ -1,10 +1,13 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,16 +62,22 @@ class LicensesActivityTest {
         val next = shadowOf(activity.get()).nextStartedActivity
         activity.pause().stop().destroy()
 
-        Robolectric.buildActivity(LicensesActivity::class.java, next).setup()
+        val license = Robolectric.buildActivity(LicensesActivity::class.java, next).setup().get()
+        assertEquals("Timber", license.title)
         screen.onNodeWithText("Timber").assertExists()
-        screen.onAllNodesWithText("Apache License", substring = true).onFirst().assertExists()
+        screen.onNodeWithTag("license").onChildAt(0).assertTextContains("Apache License", substring = true)
     }
 
     @Test
     fun anUnknownLibraryShowsTheList() {
         val intent = Intent().putExtra("library", "a:b:1")
         Robolectric.buildActivity(LicensesActivity::class.java, intent).setup()
-        screen.onNodeWithText(licenses.libraries().first().name).assertExists()
+        val libraries = licenses.libraries()
+        val list = screen.onNodeWithTag("licenses")
+        list.assert(SemanticsMatcher("has ${libraries.size} rows") {
+            it.config[SemanticsProperties.CollectionInfo].rowCount == libraries.size
+        })
+        for (library in libraries) list.performScrollToNode(hasText(library.coordinate, substring = true))
     }
 
     @Test

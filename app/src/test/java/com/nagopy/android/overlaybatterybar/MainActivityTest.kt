@@ -1,6 +1,7 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.Manifest
+import android.graphics.Canvas
 import android.os.Build
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,7 +40,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSettings
+import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -249,18 +254,44 @@ class MainActivityTest {
         assertEnabled(false, "switch_show_on_status_bar", "button_full_level", "slider_preview_level")
     }
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun preview_followsTheSettingsAndTheSlider() {
         setLevels(full = 80, low = 20)
         turnOn()
         launch()
 
-        for ((level, isRed) in listOf(0 to true, 10 to true, 20 to true, 21 to false, 50 to false, 100 to false)) {
+        val sliderPosition = positionOf("slider_preview_level")
+        for ((level, remaining) in listOf(0 to 0f, 10 to 0.5f, 20 to 1f, 21 to null, 50 to null, 100 to null)) {
             screen.onNodeWithTag("slider_preview_level").performSemanticsAction(SemanticsActions.SetProgress) { it(level.toFloat()) }
             screen.onNodeWithTag("preview_level_value").assertTextEquals("$level%")
-            screen.onNodeWithTag("preview_legend").run { if (isRed) assertExists() else assertDoesNotExist() }
+            assertEquals("$level%", remaining, drawnRemaining())
+            screen.onNodeWithTag("preview_legend").run { if (remaining != null) assertExists() else assertDoesNotExist() }
+            // Without the legend, its place stays empty.
+            assertEquals("$level%", sliderPosition, positionOf("slider_preview_level"))
         }
     }
+
+    /** The bright share of the red bar that the preview really draws, or null if the bar is not red. */
+    private fun drawnRemaining(): Float? {
+        screen.waitForIdle()
+        val activity = shown!!.get()
+        val root = activity.window.decorView
+        val picture = createBitmap(root.width, root.height)
+        root.draw(Canvas(picture))
+        val bounds = screen.onNodeWithTag("preview_bar").fetchSemanticsNode().boundsInWindow
+        // The bar is below the status bar of the picture here, which is 36 dp high.
+        val y = bounds.top.toInt() + (38 * activity.resources.displayMetrics.density).toInt()
+        val row = (bounds.left.toInt() until bounds.right.toInt()).map { x -> picture[x, y] }
+        val bright = row.count { it == activity.getColor(R.color.low_battery_remaining) }
+        val dark = row.count { it == activity.getColor(R.color.low_battery_used) }
+        if (bright + dark == 0) return null
+        assertEquals("The red bar is not as wide as the screen", row.size, bright + dark)
+        // To the nearest percent, because the width may be an odd number of pixels
+        return (bright * 100f / row.size).roundToInt() / 100f
+    }
+
+    private fun positionOf(tag: String) = screen.onNodeWithTag(tag).fetchSemanticsNode().positionInWindow
 
     private fun assertSlider(tag: String, value: Float) {
         screen.onNodeWithTag(tag).assertRangeInfoEquals(ProgressBarRangeInfo(value, 0f..100f))

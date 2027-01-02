@@ -100,6 +100,21 @@
   ]
  },
  {
+  "id": "preview-red-part-ignored",
+  "what": "プレビューの赤いバーが、残量に関係なくいつも同じ",
+  "expect": [
+   "previewShowsTheBarAtOtherLevels",
+   "previewStaysOnASmallScreen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/Preview.kt",
+    "lowBatteryBar.apply { setRemaining(it) }",
+    "lowBatteryBar.apply { setRemaining(1f) }"
+   ]
+  ]
+ },
+ {
   "id": "thickness-ignored",
   "what": "バーの太さの設定が効かない",
   "expect": [
