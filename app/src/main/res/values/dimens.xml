@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <dimen name="margin">16dp</dimen>
-    <dimen name="margin_small">8dp</dimen>
-    <dimen name="preview_status_bar_height">36dp</dimen>
-    <dimen name="preview_min_bar_thickness">6dp</dimen>
-    <dimen name="min_height_with_preview">480dp</dimen>
-</resources>

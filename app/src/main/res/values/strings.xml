@@ -20,6 +20,7 @@
     <string name="preview_remaining">Left</string>
     <string name="preview_used">Used</string>
     <string name="action_more" translatable="false">More</string>
+    <string name="action_back">Back</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>
     <string name="action_license" translatable="false">Open Source License</string>

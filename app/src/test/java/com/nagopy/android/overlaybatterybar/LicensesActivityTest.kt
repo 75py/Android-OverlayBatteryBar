@@ -1,9 +1,18 @@
 package com.nagopy.android.overlaybatterybar
 
 import android.content.Intent
-import android.widget.ListView
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.SpanStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -14,6 +23,9 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class LicensesActivityTest {
 
+    @get:Rule
+    val screen = createEmptyComposeRule()
+
     private val licenses = Licenses(RuntimeEnvironment.getApplication().assets)
 
     @Test
@@ -23,7 +35,7 @@ class LicensesActivityTest {
         for (library in libraries) {
             val text = licenses.text(library).joinToString("\n")
             // The libraries of Google have no standard license, so the screen links to their terms.
-            val expected = if (library.group.startsWith("com.google.android.") && library.group != "com.google.android.material") {
+            val expected = if (library.group.startsWith("com.google.android.")) {
                 "https://developer.android.com/"
             } else {
                 "License"
@@ -41,20 +53,30 @@ class LicensesActivityTest {
 
     @Test
     fun aTapOpensTheLicense() {
-        val activity = Robolectric.buildActivity(LicensesActivity::class.java).setup().get()
-        val list = activity.findViewById<ListView>(R.id.licenses)
-        val position = licenses.libraries().indexOfFirst { it.artifact == "timber" }
-        list.performItemClick(list, position, 0)
+        val activity = Robolectric.buildActivity(LicensesActivity::class.java).setup()
+        screen.onNodeWithTag("licenses").performScrollToNode(hasText("Timber"))
+        screen.onNodeWithText("Timber").performClick()
+        val next = shadowOf(activity.get()).nextStartedActivity
+        activity.pause().stop().destroy()
 
-        val next = Robolectric.buildActivity(LicensesActivity::class.java, shadowOf(activity).nextStartedActivity).setup().get()
-        assertEquals("Timber", next.title)
-        assertTrue("Apache License" in next.findViewById<ListView>(R.id.licenses).getItemAtPosition(0).toString())
+        Robolectric.buildActivity(LicensesActivity::class.java, next).setup()
+        screen.onNodeWithText("Timber").assertExists()
+        screen.onAllNodesWithText("Apache License", substring = true).onFirst().assertExists()
     }
 
     @Test
     fun anUnknownLibraryShowsTheList() {
         val intent = Intent().putExtra("library", "a:b:1")
-        val activity = Robolectric.buildActivity(LicensesActivity::class.java, intent).setup().get()
-        assertEquals(licenses.libraries().size, activity.findViewById<ListView>(R.id.licenses).count)
+        Robolectric.buildActivity(LicensesActivity::class.java, intent).setup()
+        screen.onNodeWithText(licenses.libraries().first().name).assertExists()
+    }
+
+    @Test
+    fun addressesInALicenseCanBeOpened() {
+        val opened = mutableListOf<String>()
+        val text = "See https://www.apache.org/licenses/LICENSE-2.0. Not e.g. this.".withLinks(SpanStyle(), opened::add)
+        val link = text.getLinkAnnotations(0, text.length).single()
+        link.item.linkInteractionListener!!.onClick(link.item)
+        assertEquals(listOf("https://www.apache.org/licenses/LICENSE-2.0"), opened)
     }
 }

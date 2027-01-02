@@ -2,14 +2,27 @@ package com.nagopy.android.overlaybatterybar
 
 import android.Manifest
 import android.os.Build
-import android.view.KeyEvent
-import android.view.View
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.kodein.di.DI
@@ -27,7 +40,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
 class MainActivityTest {
+
+    @get:Rule
+    val screen = createEmptyComposeRule()
 
     lateinit var app: App
 
@@ -60,10 +77,14 @@ class MainActivityTest {
 
     @Test
     fun batteryBarSwitch_savesTheChoice() {
-        mainActivityController.get().binding.settings.switchBatteryBar.isChecked = true
+        ShadowSettings.setCanDrawOverlays(true)
+        launch()
+        clearInvocations(serviceHandler)
+
+        screen.onNodeWithTag("switch_battery_bar").performClick()
 
         verify(userSettings, times(1)).setBatteryBarEnabled(true)
-        verify(serviceHandler, times(2)).startService()
+        verify(serviceHandler, times(1)).startService()
     }
 
     @Test
@@ -162,80 +183,100 @@ class MainActivityTest {
     @Test
     fun lowLevel_staysBelowTheFullLevelWithoutLosingTheSavedValue() {
         setLevels(full = 80, low = 20)
-        var settings = launch().settings
-        assertEquals(20f, settings.sliderLowLevel.value)
-        assertEquals("20% or less", settings.buttonLowLevel.text.toString())
-        assertEquals("80% or more", settings.buttonFullLevel.text.toString())
+        launch()
+        assertSlider("slider_low_level", 20f)
+        assertButton("button_low_level", "20% or less")
+        assertButton("button_full_level", "80% or more")
 
         setLevels(full = 10, low = 20)
-        settings = launch().settings
-        assertEquals(9f, settings.sliderLowLevel.value)
-        assertEquals("9% or less", settings.buttonLowLevel.text.toString())
+        launch()
+        assertSlider("slider_low_level", 9f)
+        assertButton("button_low_level", "9% or less")
         verify(userSettings, never()).setLowBatteryLimit(anyInt())
     }
 
     @Test
     fun levels_byDefault() {
         setLevels(full = 100, low = 0)
-        val settings = launch().settings
-        assertEquals("100%", settings.buttonFullLevel.text.toString())
-        assertEquals("Off", settings.buttonLowLevel.text.toString())
+        launch()
+        assertButton("button_full_level", "100%")
+        assertButton("button_low_level", "Off")
     }
 
     @Test
     fun levelSlider_movesBy1PercentWithAKeyboard() {
         setLevels(full = 80, low = 20)
-        ShadowSettings.setCanDrawOverlays(true)
-        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
-        val slider = Robolectric.buildActivity(MainActivity::class.java).setup().get().binding.settings.sliderFullLevel
+        turnOn()
+        launch()
 
-        slider.requestFocus()
-        slider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER))
-        slider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MINUS))
+        screen.onNodeWithTag("slider_full_level").requestFocus().performKeyInput { pressKey(Key.DirectionLeft) }
 
         verify(userSettings).setBatteryChargeLimit(79)
+    }
+
+    @Test
+    fun levelSlider_movesBy5PercentWithAFinger() {
+        setLevels(full = 80, low = 20)
+        turnOn()
+        launch()
+
+        screen.onNodeWithTag("slider_full_level").performTouchInput { click(percentOffset(0.52f, 0.5f)) }
+        verify(userSettings).setBatteryChargeLimit(50)
+
+        // A full level of 0% would make no sense.
+        screen.onNodeWithTag("slider_full_level").performTouchInput { click(percentOffset(0.04f, 0.5f)) }
+        verify(userSettings).setBatteryChargeLimit(5)
+        screen.onNodeWithTag("slider_low_level").performTouchInput { click(percentOffset(0.04f, 0.5f)) }
+        verify(userSettings).setLowBatteryLimit(0)
     }
 
     @Test
     fun settings_areOnlyEnabledWhenTheyDoSomething() {
         ShadowSettings.setCanDrawOverlays(false)
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
-        launch().run {
-            assertEquals(View.VISIBLE, settings.permissionCard.visibility)
-            assertFalse(settings.switchBatteryBar.isEnabled)
-            assertFalse(settings.sliderLowLevel.isEnabled)
-            assertFalse(preview.sliderPreviewLevel.isEnabled)
-        }
+        launch()
+        screen.onNodeWithTag("permission_card").assertExists()
+        assertEnabled(false, "switch_battery_bar", "slider_low_level", "slider_preview_level")
 
         ShadowSettings.setCanDrawOverlays(true)
-        launch().run {
-            assertEquals(View.GONE, settings.permissionCard.visibility)
-            assertTrue(settings.switchBatteryBar.isEnabled)
-            assertTrue(settings.sliderLowLevel.isEnabled)
-            assertTrue(settings.buttonFullLevel.isEnabled)
-            assertTrue(preview.sliderPreviewLevel.isEnabled)
-        }
+        launch()
+        screen.onNodeWithTag("permission_card").assertDoesNotExist()
+        assertEnabled(true, "switch_battery_bar", "slider_low_level", "button_full_level", "slider_preview_level")
 
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(false)
-        launch().run {
-            assertTrue(settings.switchBatteryBar.isEnabled)
-            assertFalse(settings.switchShowOnStatusBar.isEnabled)
-            assertFalse(settings.buttonFullLevel.isEnabled)
-            assertFalse(preview.sliderPreviewLevel.isEnabled)
-        }
+        launch()
+        assertEnabled(true, "switch_battery_bar")
+        assertEnabled(false, "switch_show_on_status_bar", "button_full_level", "slider_preview_level")
     }
 
     @Test
     fun preview_followsTheSettingsAndTheSlider() {
         setLevels(full = 80, low = 20)
-        val preview = launch().preview
+        turnOn()
+        launch()
 
-        for ((level, remaining) in listOf(0 to 0f, 10 to 0.5f, 20 to 1f, 21 to null, 50 to null, 100 to null)) {
-            preview.sliderPreviewLevel.value = level.toFloat()
-            assertEquals("$level%", preview.previewLevelValue.text.toString())
-            assertEquals(remaining, preview.previewBar.look!!.shape.lowBatteryRemaining)
-            assertEquals(if (remaining == null) View.INVISIBLE else View.VISIBLE, preview.previewLegend.visibility)
+        for ((level, isRed) in listOf(0 to true, 10 to true, 20 to true, 21 to false, 50 to false, 100 to false)) {
+            screen.onNodeWithTag("slider_preview_level").performSemanticsAction(SemanticsActions.SetProgress) { it(level.toFloat()) }
+            screen.onNodeWithTag("preview_level_value").assertTextEquals("$level%")
+            screen.onNodeWithTag("preview_legend").run { if (isRed) assertExists() else assertDoesNotExist() }
         }
+    }
+
+    private fun assertSlider(tag: String, value: Float) {
+        screen.onNodeWithTag(tag).assertRangeInfoEquals(ProgressBarRangeInfo(value, 0f..100f))
+    }
+
+    private fun assertButton(tag: String, text: String) {
+        screen.onNodeWithTag(tag).assertTextEquals(text)
+    }
+
+    private fun assertEnabled(enabled: Boolean, vararg tags: String) {
+        for (tag in tags) screen.onNodeWithTag(tag).run { if (enabled) assertIsEnabled() else assertIsNotEnabled() }
+    }
+
+    private fun turnOn() {
+        ShadowSettings.setCanDrawOverlays(true)
+        `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
     }
 
     private fun setLevels(full: Int, low: Int) {
@@ -243,7 +284,13 @@ class MainActivityTest {
         `when`(userSettings.getLowBatteryLimit()).thenReturn(low)
     }
 
-    private fun launch() = Robolectric.buildActivity(MainActivity::class.java).create().get().binding
+    /** Closes the last screen, because the tests look at all of them. */
+    private fun launch() {
+        shown?.pause()?.stop()?.destroy()
+        shown = Robolectric.buildActivity(MainActivity::class.java).setup()
+    }
+
+    private var shown: ActivityController<MainActivity>? = null
 
     private fun launchWithBarOn() {
         ShadowSettings.setCanDrawOverlays(true)

@@ -4,10 +4,8 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Build
 import android.os.LocaleList
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -102,12 +100,12 @@ class AcceptanceTest {
         assertDisabled(MAIN_SWITCH, FULL_LEVEL, LOW_LEVEL)
         assertSlidersDisabled()
         screenshot("not-allowed")
-        tap(By.res(APP, "button_request_overlay_permission"))
+        tap(By.res("button_request_overlay_permission"))
         scrollTo(SETTINGS, "Overlay Battery Bar").click()
         tap(By.pkg(SETTINGS).text("Allow display over other apps"))
         screenshot("settings")
         goBackToTheApp()
-        assertTrue("The card is still there", device.wait(Until.gone(By.res(APP, "permission_card")), TIMEOUT))
+        assertTrue("The card is still there", device.wait(Until.gone(By.res("permission_card")), TIMEOUT))
         assertTrue("The switch is disabled", find(MAIN_SWITCH).isEnabled)
         screenshot("allowed")
     }
@@ -446,28 +444,19 @@ class AcceptanceTest {
     }
 
     private fun assertSlidersDisabled() {
-        for (id in listOf(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)) {
-            assertFalse("$id is enabled", findSlider(id).isEnabled)
-        }
+        assertDisabled(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)
     }
 
-    /** Material's sliders say that they are invisible and only their thumbs are not. UiAutomator then skips both. */
-    private fun findSlider(id: String): AccessibilityNodeInfo {
-        val end = System.currentTimeMillis() + TIMEOUT
-        do {
-            instrumentation.uiAutomation.rootInActiveWindow
-                ?.findAccessibilityNodeInfosByViewId("$APP:id/$id")?.firstOrNull()?.let { return it }
-            Thread.sleep(POLL)
-        } while (System.currentTimeMillis() < end)
-        throw AssertionError("Not on the screen: $id")
-    }
+    /** The text of a button is a part of its own inside the button. */
+    private fun textOf(selector: BySelector): String? =
+        find(selector).run { text ?: findObject(By.text(ANY_TEXT))?.text }
 
     private fun waitForText(selector: BySelector, text: String, timeout: Long = TIMEOUT) {
         val end = System.currentTimeMillis() + timeout
         var shown: String?
         do {
             // The screen can be redrawn between finding and reading.
-            shown = runCatching { find(selector).text }.getOrNull()
+            shown = runCatching { textOf(selector) }.getOrNull()
             if (shown == text) return
             Thread.sleep(POLL)
         } while (System.currentTimeMillis() < end)
@@ -514,11 +503,11 @@ class AcceptanceTest {
         repeat(3) { settings.scroll(Direction.DOWN, 1f) }
     }
 
-    private fun tapSlider(id: String, percent: Int) {
+    private fun tapSlider(selector: BySelector, percent: Int) {
         device.waitForIdle()
-        val slider = Rect().also(findSlider(id)::getBoundsInScreen)
-        val padding = (16 * screenDensity()).toInt()
-        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
+        val slider = find(selector).visibleBounds
+        val halfThumb = (10 * screenDensity()).toInt()
+        device.click(slider.left + halfThumb + (slider.width() - 2 * halfThumb) * percent / 100, slider.centerY())
     }
 
     /** Taps the slider. This can miss the level by a few percent, like a finger does. */
@@ -531,7 +520,7 @@ class AcceptanceTest {
         }
     }
 
-    private fun previewLevel(): Int = find(By.res(APP, "preview_level_value")).text.filter(Char::isDigit).toInt()
+    private fun previewLevel(): Int = find(By.res("preview_level_value")).text.filter(Char::isDigit).toInt()
 
     /** Read each time, because a test changes it. */
     private fun screenDensity() =
@@ -794,20 +783,21 @@ class AcceptanceTest {
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         private const val SETTINGS = "com.android.settings"
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
-        private val OK = By.res("android:id/button1")
-        private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
-        private val FULL_LEVEL = By.res(APP, "button_full_level")
-        private val LOW_LEVEL = By.res(APP, "button_low_level")
-        private const val FULL_LEVEL_SLIDER = "slider_full_level"
-        private const val LOW_LEVEL_SLIDER = "slider_low_level"
-        private const val THICKNESS_SLIDER = "slider_bar_thickness"
-        private val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
-        private val PREVIEW_LEGEND = By.res(APP, "preview_legend")
-        private val PREVIEW_BAR = By.res(APP, "preview_bar")
-        private const val PREVIEW_SLIDER = "slider_preview_level"
+        private val OK = By.res("dialog_ok")
+        private val MAIN_SWITCH = By.res("switch_battery_bar")
+        private val FULL_LEVEL = By.res("button_full_level")
+        private val LOW_LEVEL = By.res("button_low_level")
+        private val FULL_LEVEL_SLIDER = By.res("slider_full_level")
+        private val LOW_LEVEL_SLIDER = By.res("slider_low_level")
+        private val THICKNESS_SLIDER = By.res("slider_bar_thickness")
+        private val STATUS_BAR_SWITCH = By.res("switch_show_on_status_bar")
+        private val PREVIEW_LEGEND = By.res("preview_legend")
+        private val PREVIEW_BAR = By.res("preview_bar")
+        private val PREVIEW_SLIDER = By.res("slider_preview_level")
 
         /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
         private const val SMALL_SCREEN_DENSITY = 540
+        private val ANY_TEXT: Pattern = Pattern.compile(".+")
         private const val TOP_ROWS = 200
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200

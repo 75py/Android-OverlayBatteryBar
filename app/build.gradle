@@ -1,12 +1,15 @@
 plugins {
     id 'com.android.application'
-    id 'com.android.legacy-kapt'
+    id 'org.jetbrains.kotlin.plugin.compose'
     id 'app.cash.licensee'
 }
 
 android {
     namespace "com.nagopy.android.overlaybatterybar"
-    compileSdk 37
+    // Compose needs 37.1, not only 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId "com.nagopy.android.overlaybatterybar"
         minSdkVersion 24
@@ -60,7 +63,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     buildFeatures {
-        dataBinding true
+        compose true
         buildConfig true
     }
 }
@@ -126,8 +129,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation "com.google.android.material:material:1.14.0"
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.compose.material3:material3'
     implementation 'org.kodein.di:kodein-di:7.33.0'
     implementation 'org.kodein.di:kodein-di-conf-jvm:7.33.0'
     implementation 'org.kodein.di:kodein-di-framework-android-x:7.33.0'
@@ -136,6 +140,8 @@ dependencies {
 
     playImplementation "com.google.android.play:age-signals:0.0.6"
 
+    testImplementation platform('androidx.compose:compose-bom:2026.12.00')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
     testImplementation 'junit:junit:4.13.2'
     testImplementation "org.mockito:mockito-core:5.25.0"
     testImplementation "org.robolectric:robolectric:4.18.1"

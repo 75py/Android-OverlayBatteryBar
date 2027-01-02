@@ -8,8 +8,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "setOnClickListener { openOverlayPermissionSettings() }",
-    "setOnClickListener { }"
+    "            startActivity(overlayViewManager.overlayPermission().settingsIntent(this))\n",
+    ""
    ]
   ]
  },
@@ -94,8 +94,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "        showLevels()\n        updatePreview()\n",
-    "        showLevels()\n"
+    "    private fun onSettingChanged() {\n        updateState()\n",
+    "    private fun onSettingChanged() {\n"
    ]
   ]
  },
@@ -192,8 +192,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "            R.id.menu_privacy_policy -> openPrivacyPolicy()\n",
-    ""
+    "override fun openPrivacyPolicy() = openUrl(getString(R.string.privacy_policy_url))",
+    "override fun openPrivacyPolicy() = Unit"
    ]
   ]
  },
@@ -231,9 +231,9 @@
   "expect": [],
   "edits": [
    [
-    "app/src/main/res/layout/settings.xml",
-    "android:id=\"@+id/switch_battery_bar\"",
-    "android:id=\"@+id/switch_battery_bar\" android:textSize=\"3sp\""
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/SettingsScreen.kt",
+    "        SettingTitle(title, enabled, Modifier.weight(1f))\n        Switch(",
+    "        Text(stringResource(title), Modifier.weight(1f), fontSize = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))\n        Switch("
    ]
   ]
  }
