@@ -155,10 +155,13 @@ def test():
     adb("reboot")
 
     def restarted():
-        run = subprocess.run(
-            [ADB, "shell", "getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id"],
-            capture_output=True, text=True, timeout=60,
-        )
+        try:
+            run = subprocess.run(
+                [ADB, "shell", "getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id"],
+                capture_output=True, text=True, timeout=20,
+            )
+        except subprocess.TimeoutExpired:
+            return False  # A command that was sent while the device goes down can get no answer. Ask again.
         lines = run.stdout.split()
         return len(lines) == 2 and lines[0] == "1" and lines[1] != before.strip()
 

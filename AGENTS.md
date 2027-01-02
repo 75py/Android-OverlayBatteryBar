@@ -4,9 +4,10 @@ An Android app that draws the battery level as a bar over other apps. README.md 
 
 ## Rules
 
-- **No `INTERNET` permission in the published app.** This matters most, because libraries can add it without anyone noticing. Only the test app in `acceptance/` has it. If a library needs it, do without the library.
+- **No `INTERNET` permission in the published app.** This matters most, because libraries can add it without anyone noticing. Only the test apps in `acceptance/` and `update/` have it. If a library needs it, do without the library.
 - **The `foss` flavor has no network permission, no ads and nothing proprietary**, such as libraries from Google Play. F-Droid builds it from this source and compares the result with the released APK, so its build must also stay reproducible. Code and libraries for Google Play belong in `app/src/play/` and `play` dependencies only.
 - **A change to a screen or a feature includes its acceptance test and its row in `acceptance/CHECKLIST.md`** (in Japanese). CI checks that both name the same tests.
+- **A change to what the app keeps (settings, records, permissions, widgets, tiles) includes its test in `update/` and its row in `update/CHECKLIST.md`** (in Japanese).
 - **A change to logic includes a unit test** that fails without the change. There is no coverage target, so do not add tests that only repeat the code.
 - **The age signal changes nothing in the app.** The answer is thrown away. Do not store, send, show or branch on it. README has the reason and the place.
 - **The records of the release builds change only on purpose.** `app/play-release-manifest.xml`, `app/foss-release-manifest.xml` and `app/gradle.lockfile` hold their permissions, components and libraries. When the Guardrails check fails, find the cause first. Update a record only if the change is intended, and name it in the pull request. Do not silence a finding to get green.
@@ -38,5 +39,5 @@ Run what fits the change. A change to documents alone needs no Gradle run. The a
 
 ## Code Review Rules
 
-- **Network access.** Flag a change that can give the published app the `INTERNET` permission: the manifest, a manifest merge rule, a new or updated library, or a weaker permission check in CI. `acceptance/` may have it.
-- **Tests that stop testing.** Flag a changed behavior without a change in `acceptance/`, and an assertion or a wait that was loosened so that a broken app would pass. Changes that users cannot notice need no new acceptance test.
+- **Network access.** Flag a change that can give the published app the `INTERNET` permission: the manifest, a manifest merge rule, a new or updated library, or a weaker permission check in CI. `acceptance/` and `update/` may have it.
+- **Tests that stop testing.** Flag a changed behavior without a change in `acceptance/` or `update/`, and an assertion or a wait that was loosened so that a broken app would pass. Changes that users cannot notice need no new acceptance test.

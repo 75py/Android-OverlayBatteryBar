@@ -1,0 +1,88 @@
+[
+ {
+  "id": "bar-gone-after-update",
+  "what": "更新するとバーが消え、アプリを開くまで戻らない",
+  "expect": [
+   "barComesBackByItself"
+  ],
+  "edits": [
+   [
+    "app/src/main/AndroidManifest.xml",
+    "android.intent.action.MY_PACKAGE_REPLACED",
+    "com.example.NOTHING"
+   ]
+  ]
+ },
+ {
+  "id": "all-settings-lost",
+  "what": "設定の保存先の名前が変わり、更新すると全部の設定が消える",
+  "expect": [
+   "settingsAndPermissionsStay",
+   "barComesBackByItself"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/App.kt",
+    "PreferenceManager.getDefaultSharedPreferences(instance())",
+    "instance<Context>().getSharedPreferences(\"settings\", MODE_PRIVATE)"
+   ]
+  ]
+ },
+ {
+  "id": "one-setting-lost",
+  "what": "満タンの値だけ保存の名前が変わり、更新すると100%に戻る",
+  "expect": [
+   "settingsAndPermissionsStay"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "getInt(\"batteryChargeLimit\"",
+    "getInt(\"fullLevel\""
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "putInt(\"batteryChargeLimit\"",
+    "putInt(\"fullLevel\""
+   ]
+  ]
+ },
+ {
+  "id": "setting-of-another-type",
+  "what": "太さの保存の形が変わり、太さを変えていた人だけ、更新するとアプリが落ちる",
+  "expect": [
+   "settingsAndPermissionsStay"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "getInt(\"batteryBarWidth\", 6)",
+    "getFloat(\"batteryBarWidth\", 6f).toInt()"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "putInt(\"batteryBarWidth\", newWidth)",
+    "putFloat(\"batteryBarWidth\", newWidth.toFloat())"
+   ]
+  ]
+ },
+ {
+  "id": "bar-turned-on-by-update",
+  "what": "オフにしていたバーが、更新すると勝手に出る",
+  "expect": [
+   "barThatIsOffStaysOff"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "getBoolean(\"isBatteryBarEnabled\", false)",
+    "getBoolean(\"showBar\", true)"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/UserSettings.kt",
+    "putBoolean(\"isBatteryBarEnabled\"",
+    "putBoolean(\"showBar\""
+   ]
+  ]
+ }
+]

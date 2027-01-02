@@ -15,8 +15,8 @@ class BootCompletedReceiver : BroadcastReceiver(), DIAware {
     val serviceHandler: MainService.Handler by instance()
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        // Another app can send an intent without this action, but not one with it.
-        if (context == null || intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        // Another app can send an intent without these actions, but not one with them.
+        if (context == null || intent?.action !in ACTIONS) return
 
         di = context.asApp().di
 
@@ -27,5 +27,9 @@ class BootCompletedReceiver : BroadcastReceiver(), DIAware {
         if (userSettings.isBatteryBarEnabled()) {
             serviceHandler.startService()
         }
+    }
+
+    private companion object {
+        val ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
     }
 }

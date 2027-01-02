@@ -63,6 +63,10 @@
                 <category
                     android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
         <provider
             android:name="androidx.startup.InitializationProvider"
