@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name" translatable="false">Overlay Battery Bar</string>
+    <string name="msg_running_title">Overlay Battery Bar работает</string>
+    <string name="msg_running_text">Нажмите, чтобы открыть Overlay Battery Bar.</string>
+    <string name="overlay_permission_rationale">Приложению %s нужно разрешение «Поверх других окон».</string>
+    <string name="grant_overlay_permission">Выдать разрешение</string>
+    <string name="overlay_permission_needed">Чтобы показывать полосу, разрешите приложению отображение поверх других окон.</string>
+    <string name="show_battery_bar">Показывать полосу заряда</string>
+    <string name="show_on_status_bar">Поверх строки состояния</string>
+    <string name="section_settings">Настройки</string>
+    <string name="bar_thickness">Толщина полосы</string>
+    <string name="full_level">Считать полным</string>
+    <string name="full_level_value">%d%% и выше</string>
+    <string name="low_level">Красная при низком заряде</string>
+    <string name="low_level_value">%d%% и ниже</string>
+    <string name="low_level_off">Откл.</string>
+    <string name="level" translatable="false">%d%%</string>
+    <string name="section_preview">Предпросмотр</string>
+    <string name="preview_level">Проверить уровень заряда</string>
+    <string name="preview_remaining">Осталось</string>
+    <string name="preview_used">Израсходовано</string>
+    <string name="action_more" translatable="false">Ещё</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>
+    <string name="action_license" translatable="false">Лицензия Open Source</string>
+    <string name="percent_sign" translatable="false">%</string>
+    <string name="preview_clock" translatable="false">12:00</string>
+</resources>
