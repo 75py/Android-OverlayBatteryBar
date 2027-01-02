@@ -212,6 +212,20 @@
   ]
  },
  {
+  "id": "menu-with-words",
+  "what": "幅の広い画面で、メニューのボタンに「MORE」の文字が付く",
+  "expect": [
+   "settingsCanBeChangedInLandscape"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/SettingsScreen.kt",
+    "    IconButton(onClick = { isOpen = true }) {\n",
+    "    Text(\"MORE\", Modifier.align(androidx.compose.ui.Alignment.CenterStart))\n    IconButton(onClick = { isOpen = true }) {\n"
+   ]
+  ]
+ },
+ {
   "id": "crash-when-android-restarts-it",
   "what": "裏でAndroidに起動し直されると、落ち続けてバーが戻らない",
   "expect": [

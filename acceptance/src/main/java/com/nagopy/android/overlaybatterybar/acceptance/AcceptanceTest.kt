@@ -76,7 +76,7 @@ class AcceptanceTest {
         setLanguage("en-US")
         fold()
         device.executeShellCommand("cmd statusbar collapse")
-        device.executeShellCommand("cmd power set-mode 0")
+        setBatterySaver(0)
         device.executeShellCommand("dumpsys battery reset")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
         device.executeShellCommand("wm density reset")
@@ -101,8 +101,9 @@ class AcceptanceTest {
         assertSlidersDisabled()
         screenshot("not-allowed")
         tap(By.res("button_request_overlay_permission"))
-        scrollTo(SETTINGS, "Overlay Battery Bar").click()
-        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        // Android 7 opens the page of the app and not the list of apps.
+        if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Overlay Battery Bar").click()
+        tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
         screenshot("settings")
         goBackToTheApp()
         assertTrue("The card is still there", device.wait(Until.gone(By.res("permission_card")), TIMEOUT))
@@ -122,7 +123,7 @@ class AcceptanceTest {
         screenshot("bar")
 
         device.pressHome()
-        find(By.pkg("com.google.android.apps.nexuslauncher"))
+        find(HOME_APP)
         waitForHalfWidth()
         screenshot("over-the-home-screen")
 
@@ -207,7 +208,7 @@ class AcceptanceTest {
         screenshot("below-the-limit")
 
         goHome()
-        find(By.pkg("com.google.android.apps.nexuslauncher"))
+        find(HOME_APP)
         waitForRedBar(2 * half.width, 50 / 80.0)
         screenshot("over-the-home-screen")
 
@@ -226,12 +227,15 @@ class AcceptanceTest {
     }
 
     /** The settings are higher than the screen there, so they have to scroll. */
+    @OldestAndroid
     @Test
     fun settingsCanBeChangedInLandscape() {
         startBar()
         waitForHalfWidth()
         device.setOrientationLandscape()
         waitForBar { it.screenWidth > it.screenHeight && it.isHalfWidth() }
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
+        find(By.pkg(APP).desc("More"))
         screenshot("top")
         scrollSettingsToTheEnd()
         find(STATUS_BAR_SWITCH)
@@ -296,6 +300,7 @@ class AcceptanceTest {
     }
 
     /** Then the status bar has an opaque background that would hide the bar. */
+    @OldestAndroid
     @Test
     fun barMovesBelowTheStatusBarInBatterySaver() {
         startBar()
@@ -304,7 +309,7 @@ class AcceptanceTest {
         turnBatterySaverOn()
         waitForBar { it.top > 20 && it.isHalfWidth() }
         screenshot("battery-saver")
-        device.executeShellCommand("cmd power set-mode 0")
+        setBatterySaver(0)
         waitForBar { it.top == 0 }
         screenshot("battery-saver-off")
     }
@@ -337,6 +342,7 @@ class AcceptanceTest {
         screenshot("notification")
     }
 
+    @OldestAndroid
     @Test
     fun barFollowsTheRotation() {
         startBar()
@@ -542,11 +548,16 @@ class AcceptanceTest {
         assertTrue("$drawn of the preview is drawn, not $share", abs(drawn - share) < 0.03)
     }
 
+    /** Android 7.0 has no command for it and follows the setting. */
+    private fun setBatterySaver(mode: Int) = device.executeShellCommand(
+        if (Build.VERSION.SDK_INT >= 26) "cmd power set-mode $mode" else "settings put global low_power $mode",
+    )
+
     /** Android refuses the battery saver until it has noticed that the charger is gone. */
     private fun turnBatterySaverOn() {
         val end = System.currentTimeMillis() + TIMEOUT
         do {
-            device.executeShellCommand("cmd power set-mode 1")
+            setBatterySaver(1)
             Thread.sleep(POLL)
             if (device.executeShellCommand("settings get global low_power").trim() == "1") return
         } while (System.currentTimeMillis() < end)
@@ -781,7 +792,11 @@ class AcceptanceTest {
         }
 
         private const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        /** Android 7.0 has an older home app. Its name cannot be asked for: Android 17 can answer with the settings. */
+        private val HOME_APP: BySelector =
+            By.pkg(Pattern.compile("com.google.android.apps.nexuslauncher|com.android.launcher3|com.google.android.googlequicksearchbox"))
         private const val SETTINGS = "com.android.settings"
+        private val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
         private val OK = By.res("dialog_ok")
         private val MAIN_SWITCH = By.res("switch_battery_bar")
@@ -819,5 +834,5 @@ class AcceptanceTest {
     }
 }
 
-/** The test also runs on the oldest Android that the emulator can start. The others run on Android 17 only. */
+/** The test also runs on Android 7.0, the oldest one that the app supports, and 8.0. The others run on Android 17 only. */
 annotation class OldestAndroid
