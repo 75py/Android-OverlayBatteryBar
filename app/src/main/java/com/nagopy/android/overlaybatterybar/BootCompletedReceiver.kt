@@ -15,7 +15,8 @@ class BootCompletedReceiver : BroadcastReceiver(), DIAware {
     val serviceHandler: MainService.Handler by instance()
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        if (context == null) return
+        // Another app can send an intent without this action, but not one with it.
+        if (context == null || intent?.action != Intent.ACTION_BOOT_COMPLETED) return
 
         di = context.asApp().di
 

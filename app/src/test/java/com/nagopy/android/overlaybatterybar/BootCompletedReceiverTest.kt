@@ -1,5 +1,7 @@
 package com.nagopy.android.overlaybatterybar
 
+import android.content.Context
+import android.content.Intent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +39,15 @@ class BootCompletedReceiverTest {
         `when`(userSettings.isBatteryBarEnabled()).thenReturn(true)
         bootCompletedReceiver.execute(userSettings, serviceHandler)
         verify(serviceHandler, times(1)).startService()
+    }
+
+    @Test
+    fun onReceive_ignoresOtherActions() {
+        val context = mock(Context::class.java)
+        bootCompletedReceiver.onReceive(context, Intent())
+        bootCompletedReceiver.onReceive(context, Intent("another.action"))
+        bootCompletedReceiver.onReceive(context, null)
+        verifyNoInteractions(context)
     }
 
 }
