@@ -95,6 +95,8 @@ jobs:
       contents: write
     concurrency:
       group: acceptance-results
+      # Without this, a newer run cancels the one that waits, and its whole run counts as cancelled.
+      queue: max
     steps:
       - uses: 75py/android-acceptance/publish@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
