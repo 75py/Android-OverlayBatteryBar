@@ -4,10 +4,11 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Build
 import android.os.LocaleList
-import android.view.accessibility.AccessibilityNodeInfo
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -102,13 +103,13 @@ class AcceptanceTest {
         assertDisabled(MAIN_SWITCH, FULL_LEVEL, LOW_LEVEL)
         assertSlidersDisabled()
         screenshot("not-allowed")
-        tap(By.res(APP, "button_request_overlay_permission"))
+        tap(By.res("button_request_overlay_permission"))
         // Android 7 opens the page of the app and not the list of apps.
         if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Overlay Battery Bar").click()
         tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
         screenshot("settings")
         goBackToTheApp()
-        assertTrue("The card is still there", device.wait(Until.gone(By.res(APP, "permission_card")), TIMEOUT))
+        assertTrue("The card is still there", device.wait(Until.gone(By.res("permission_card")), TIMEOUT))
         assertTrue("The switch is disabled", find(MAIN_SWITCH).isEnabled)
         screenshot("allowed")
     }
@@ -246,7 +247,7 @@ class AcceptanceTest {
         tap(LOW_LEVEL)
         waitForDialog()
         // The picker shows a 1 below the chosen 0. A tap on it chooses it.
-        tap(By.pkg(APP).clazz("android.widget.Button").text("1"))
+        tapQuickly(By.pkg(APP).clazz("android.widget.Button").text("1"))
         waitForText(By.pkg(APP).clazz("android.widget.EditText"), "1")
         Thread.sleep(SHORT / 2) // It still turns.
         screenshot("dialog")
@@ -339,6 +340,10 @@ class AcceptanceTest {
         waitForHalfWidth()
         find(By.text("ステータスバーに重ねる"))
         screenshot("bar")
+        tap(By.pkg(APP).desc("その他のオプション"))
+        for (item in listOf("プライバシーポリシー", "オープンソースライセンス")) find(By.text(item))
+        screenshot("menu")
+        device.pressBack()
         device.executeShellCommand("cmd statusbar expand-notifications")
         find(By.text("タップするとOverlay Battery Barを開きます。"))
         screenshot("notification")
@@ -452,28 +457,19 @@ class AcceptanceTest {
     }
 
     private fun assertSlidersDisabled() {
-        for (id in listOf(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)) {
-            assertFalse("$id is enabled", findSlider(id).isEnabled)
-        }
+        assertDisabled(FULL_LEVEL_SLIDER, LOW_LEVEL_SLIDER, THICKNESS_SLIDER, PREVIEW_SLIDER)
     }
 
-    /** Material's sliders say that they are invisible and only their thumbs are not. UiAutomator then skips both. */
-    private fun findSlider(id: String): AccessibilityNodeInfo {
-        val end = System.currentTimeMillis() + TIMEOUT
-        do {
-            instrumentation.uiAutomation.rootInActiveWindow
-                ?.findAccessibilityNodeInfosByViewId("$APP:id/$id")?.firstOrNull()?.let { return it }
-            Thread.sleep(POLL)
-        } while (System.currentTimeMillis() < end)
-        throw AssertionError("Not on the screen: $id")
-    }
+    /** The text of a button is a part of its own inside the button. */
+    private fun textOf(selector: BySelector): String? =
+        find(selector).run { text ?: findObject(By.text(ANY_TEXT))?.text }
 
     private fun waitForText(selector: BySelector, text: String, timeout: Long = TIMEOUT) {
         val end = System.currentTimeMillis() + timeout
         var shown: String?
         do {
             // The screen can be redrawn between finding and reading.
-            shown = runCatching { find(selector).text }.getOrNull()
+            shown = runCatching { textOf(selector) }.getOrNull()
             if (shown == text) return
             Thread.sleep(POLL)
         } while (System.currentTimeMillis() < end)
@@ -490,11 +486,11 @@ class AcceptanceTest {
     /** On a busy emulator, the picker sometimes stays as it was, although the dialog is open. Then try again, like a person. */
     private fun typeInto(field: BySelector, text: String) {
         repeat(2) {
-            tap(field)
+            tapQuickly(field)
             device.executeShellCommand("input text $text")
             if (runCatching { waitForText(field, text, TYPING_TIMEOUT) }.isSuccess) return
         }
-        tap(field)
+        tapQuickly(field)
         device.executeShellCommand("input text $text")
         waitForText(field, text)
     }
@@ -520,11 +516,11 @@ class AcceptanceTest {
         repeat(3) { settings.scroll(Direction.DOWN, 1f) }
     }
 
-    private fun tapSlider(id: String, percent: Int) {
+    private fun tapSlider(selector: BySelector, percent: Int) {
         device.waitForIdle()
-        val slider = Rect().also(findSlider(id)::getBoundsInScreen)
-        val padding = (16 * screenDensity()).toInt()
-        device.click(slider.left + padding + (slider.width() - 2 * padding) * percent / 100, slider.centerY())
+        val slider = find(selector).visibleBounds
+        val halfThumb = (10 * screenDensity()).toInt()
+        device.click(slider.left + halfThumb + (slider.width() - 2 * halfThumb) * percent / 100, slider.centerY())
     }
 
     /** Taps the slider. This can miss the level by a few percent, like a finger does. */
@@ -537,7 +533,7 @@ class AcceptanceTest {
         }
     }
 
-    private fun previewLevel(): Int = find(By.res(APP, "preview_level_value")).text.filter(Char::isDigit).toInt()
+    private fun previewLevel(): Int = find(By.res("preview_level_value")).text.filter(Char::isDigit).toInt()
 
     /** Read each time, because a test changes it. */
     private fun screenDensity() =
@@ -709,6 +705,23 @@ class AcceptanceTest {
         find(selector).click()
     }
 
+    /**
+     * NumberPicker ignores a tap of 100 ms or longer, and a tap of UiAutomator takes longer on a busy emulator.
+     * The times in these events say 50 ms, however long it really takes.
+     */
+    private fun tapQuickly(selector: BySelector) {
+        device.waitForIdle()
+        val center = find(selector).visibleCenter
+        val down = SystemClock.uptimeMillis()
+        for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
+            Thread.sleep((time - SystemClock.uptimeMillis()).coerceAtLeast(0))
+            val event = MotionEvent.obtain(down, time, action, center.x.toFloat(), center.y.toFloat(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            assertTrue("The tap did not arrive", instrumentation.uiAutomation.injectInputEvent(event, true))
+            event.recycle()
+        }
+    }
+
     /** Closes the device with its hinge, so Android switches to the cover display. */
     private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
 
@@ -809,20 +822,21 @@ class AcceptanceTest {
         private const val SETTINGS = "com.android.settings"
         private val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
         private const val PERMISSIONS = "com.google.android.permissioncontroller"
-        private val OK = By.res("android:id/button1")
-        private val MAIN_SWITCH = By.res(APP, "switch_battery_bar")
-        private val FULL_LEVEL = By.res(APP, "button_full_level")
-        private val LOW_LEVEL = By.res(APP, "button_low_level")
-        private const val FULL_LEVEL_SLIDER = "slider_full_level"
-        private const val LOW_LEVEL_SLIDER = "slider_low_level"
-        private const val THICKNESS_SLIDER = "slider_bar_thickness"
-        private val STATUS_BAR_SWITCH = By.res(APP, "switch_show_on_status_bar")
-        private val PREVIEW_LEGEND = By.res(APP, "preview_legend")
-        private val PREVIEW_BAR = By.res(APP, "preview_bar")
-        private const val PREVIEW_SLIDER = "slider_preview_level"
+        private val OK = By.res("dialog_ok")
+        private val MAIN_SWITCH = By.res("switch_battery_bar")
+        private val FULL_LEVEL = By.res("button_full_level")
+        private val LOW_LEVEL = By.res("button_low_level")
+        private val FULL_LEVEL_SLIDER = By.res("slider_full_level")
+        private val LOW_LEVEL_SLIDER = By.res("slider_low_level")
+        private val THICKNESS_SLIDER = By.res("slider_bar_thickness")
+        private val STATUS_BAR_SWITCH = By.res("switch_show_on_status_bar")
+        private val PREVIEW_LEGEND = By.res("preview_legend")
+        private val PREVIEW_BAR = By.res("preview_bar")
+        private val PREVIEW_SLIDER = By.res("slider_preview_level")
 
         /** The cover display is then as small as that of an old phone: 320 x 718 dp. */
         private const val SMALL_SCREEN_DENSITY = 540
+        private val ANY_TEXT: Pattern = Pattern.compile(".+")
         private const val TOP_ROWS = 200
         private const val MIN_WIDTH = 100
         private const val BRIGHT = 200

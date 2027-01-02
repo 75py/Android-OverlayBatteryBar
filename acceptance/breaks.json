@@ -8,8 +8,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "setOnClickListener { openOverlayPermissionSettings() }",
-    "setOnClickListener { }"
+    "            startActivity(overlayViewManager.overlayPermission().settingsIntent(this))\n",
+    ""
    ]
   ]
  },
@@ -93,9 +93,24 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "        showLevels()\n        updatePreview()\n",
-    "        showLevels()\n"
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/Preview.kt",
+    "    val bar = BatteryBarShape(level, settings.fullLevel, settings.lowLevel)\n",
+    "    val old = remember(settings.areSettingsEnabled) { settings }\n    val bar = BatteryBarShape(level, old.fullLevel, old.lowLevel)\n"
+   ]
+  ]
+ },
+ {
+  "id": "preview-red-part-ignored",
+  "what": "プレビューの赤いバーが、残量に関係なくいつも同じ",
+  "expect": [
+   "previewShowsTheBarAtOtherLevels",
+   "previewStaysOnASmallScreen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/Preview.kt",
+    "lowBatteryBar.apply { setRemaining(it) }",
+    "lowBatteryBar.apply { setRemaining(1f) }"
    ]
   ]
  },
@@ -192,8 +207,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/overlaybatterybar/MainActivity.kt",
-    "            R.id.menu_privacy_policy -> openPrivacyPolicy()\n",
-    ""
+    "override fun openPrivacyPolicy() = openUrl(getString(R.string.privacy_policy_url))",
+    "override fun openPrivacyPolicy() = Unit"
    ]
   ]
  },
@@ -219,9 +234,9 @@
   ],
   "edits": [
    [
-    "app/src/main/res/menu/activity_main.xml",
-    "app:showAsAction=\"ifRoom\"",
-    "app:showAsAction=\"withText|ifRoom\""
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/SettingsScreen.kt",
+    "    IconButton(onClick = { isOpen = true }) {\n",
+    "    Text(\"MORE\", Modifier.align(androidx.compose.ui.Alignment.CenterStart))\n    IconButton(onClick = { isOpen = true }) {\n"
    ]
   ]
  },
@@ -245,9 +260,23 @@
   "expect": [],
   "edits": [
    [
-    "app/src/main/res/layout/settings.xml",
-    "android:id=\"@+id/switch_battery_bar\"",
-    "android:id=\"@+id/switch_battery_bar\" android:textSize=\"3sp\""
+    "app/src/main/java/com/nagopy/android/overlaybatterybar/SettingsScreen.kt",
+    "        SettingTitle(title, enabled, Modifier.weight(1f))\n        Switch(",
+    "        Text(stringResource(title), Modifier.weight(1f), fontSize = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))\n        Switch("
+   ]
+  ]
+ },
+ {
+  "id": "menu-not-translated",
+  "what": "日本語の設定でも、メニューの項目が英語になる",
+  "expect": [
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"action_license\">オープンソースライセンス</string>\n",
+    ""
    ]
   ]
  }

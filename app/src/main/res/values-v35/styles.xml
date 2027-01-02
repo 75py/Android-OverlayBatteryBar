@@ -1,9 +1,0 @@
-<resources>
-
-    <style name="AppTheme" parent="Base.AppTheme">
-        <!-- The status bar is always transparent on Android 15 and later, so its icons are drawn
-             on the light window background. -->
-        <item name="android:windowLightStatusBar">true</item>
-    </style>
-
-</resources>
