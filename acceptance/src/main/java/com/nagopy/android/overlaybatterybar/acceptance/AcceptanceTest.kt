@@ -321,7 +321,7 @@ class AcceptanceTest {
     fun notificationOpensTheApp() {
         startBar()
         waitForHalfWidth()
-        device.pressHome()
+        goHome()
         device.executeShellCommand("cmd statusbar expand-notifications")
         find(By.text("Tap to open Overlay Battery Bar."))
         tap(By.text("Overlay Battery Bar is running"))

@@ -1,0 +1,62 @@
+# Decides whether a pull request may be merged without asking the owner. The rules are in
+# .github/merge-guard/merge_guard.py, and the ruleset of main requires the "merge-guard" check.
+#
+# pull_request_target runs this file and the script from main, so a pull request cannot change them for itself.
+# Never check out or run code of the pull request here.
+name: Merge guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: merge-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      result: ${{ steps.guard.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: guard
+        run: python3 .github/merge-guard/merge_guard.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  # Waits until the owner presses "Approve and deploy". Nothing is deployed.
+  owner:
+    needs: check
+    if: needs.check.outputs.result == 'owner'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    environment: owner-approval
+    steps:
+      - run: echo "The owner approved this."
+
+  merge-guard:
+    needs: [check, owner]
+    # Always runs, because a skipped job would count as a success.
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: '[ "$CHECK" = success ] && { [ "$RESULT" = auto ] || [ "$OWNER" = success ]; }'
+        env:
+          CHECK: ${{ needs.check.result }}
+          RESULT: ${{ needs.check.outputs.result }}
+          OWNER: ${{ needs.owner.result }}
