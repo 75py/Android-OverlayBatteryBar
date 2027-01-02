@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -330,7 +330,7 @@ private fun LevelSetting(
                     .testTag("button_$tag")
                     .minimumInteractiveComponentSize()
                     .defaultMinSize(minWidth = 64.dp)
-                    .height(32.dp),
+                    .heightIn(min = 32.dp),
                 enabled = enabled,
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),

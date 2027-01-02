@@ -16,6 +16,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 
 /** The color roles of Material 3, made from the color of the app icon. */
@@ -58,7 +59,7 @@ val screenInsets: WindowInsets
 @Composable
 fun AppBar(title: String, navigationIcon: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
-        title = { Text(title) },
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }, // The height is fixed, also with large text
         navigationIcon = navigationIcon,
         actions = actions,
         windowInsets = screenInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
