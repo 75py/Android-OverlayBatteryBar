@@ -1,0 +1,35 @@
+diff --git a/app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt b/app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt
+index cc00c5d..96b6d6d 100644
+--- a/app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt
++++ b/app/src/main/java/com/nagopy/android/overlaybatterybar/BatteryBarDelegate.kt
+@@ -85,7 +85,7 @@ class BatteryBarDelegate(
+ 
+         var maxBarWidth = calcResult.displayWidth
+ 
+-        if (userSettings.showOnStatusBar()) {
++        if (overlapsStatusBar()) {
+             // ステータスバーの上に表示する場合、allowOutsideBounds = trueになる
+             // このとき、角丸やノッチを考慮しない左上の座標が原点になるので、左右にノッチや角がある場合を考慮する必要がある
+ 
+@@ -137,6 +137,11 @@ class BatteryBarDelegate(
+         return result
+     }
+ 
++    /** Until Android 8.1, battery saver gives the status bar an opaque background that covers the bar. */
++    private fun overlapsStatusBar(): Boolean =
++        userSettings.showOnStatusBar() &&
++            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P || !powerManager.isPowerSaveMode)
++
+     fun updateBatteryLevel() {
+         val bar = calculateBatteryBarPositionAndWidth()
+ 
+@@ -152,8 +157,7 @@ class BatteryBarDelegate(
+                 x = bar.position,
+                 // A device that cannot report its battery level returns a negative value
+                 width = max(bar.width, 0),
+-                // The status bar covers the bar while power save mode gives it an opaque background
+-                allowOutsideBounds = userSettings.showOnStatusBar() && !powerManager.isPowerSaveMode,
++                allowOutsideBounds = overlapsStatusBar(),
+             )
+         ).logFailure("update")
+     }

@@ -1,0 +1,36 @@
+name: Battery saver repro
+on:
+  push:
+    branches: [claude/project-thread-ui9mnh]
+permissions:
+  contents: write
+jobs:
+  repro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['26', '28', '37.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: |
+          python3 -c 'import PIL' || sudo apt-get install -y -qq python3-pil
+          mkdir apks
+          b() { ./gradlew :app:assembleFossAcceptance --console=plain -q; cp app/build/outputs/apk/foss/acceptance/app-foss-acceptance.apk "apks/$1.apk"; }
+          b before; git apply repro/fix.patch; b after; git checkout app
+      - uses: 75py/android-acceptance/emulator@4618cdf2ade71761b01786a123dccfcd76d9153a # main
+        with:
+          android-api: ${{ matrix.api }}
+          run: timeout 1200 python3 -u repro/measure.py ${{ matrix.api }} 2>&1 | tee -a log.txt
+      - if: always()
+        run: |
+          mkdir -p "results/${{ matrix.api }}"; cp log.txt "results/${{ matrix.api }}/" || true
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add results; git commit -qm "TEMPORARY: results on ${{ matrix.api }}"
+          for _ in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 3; done
