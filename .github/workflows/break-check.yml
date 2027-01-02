@@ -72,4 +72,6 @@ jobs:
           long-press-timeout: '5000'
           flavor: play
           name: break-${{ matrix.id }}
-      - run: python3 break-check/break-app.py check ${{ matrix.id }} acceptance-results/README.md
+      - run: |
+          find . -path '*acceptance-results*' -name '*.md'
+          python3 break-check/break-app.py check ${{ matrix.id }} "$(find . -path '*acceptance-results*' -name README.md | head -1)"
