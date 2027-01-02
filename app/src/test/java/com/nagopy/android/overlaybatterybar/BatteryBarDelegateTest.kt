@@ -50,6 +50,10 @@ class BatteryBarDelegateTest {
         context = spy(RuntimeEnvironment.application)
         doNothing().`when`(context).unregisterReceiver(any(BroadcastReceiver::class.java))
         ShadowSettings.setCanDrawOverlays(true)
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 0, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
 
         batteryBarDelegate = BatteryBarDelegate(context, powerManager, batteryManager, OverlayViewManager.getInstance(), displaySize, userSettings)
     }
@@ -78,6 +82,40 @@ class BatteryBarDelegateTest {
         assertThat(batteryBarDelegate.isStarted, `is`(true))
         assertThat(batteryBarDelegate.barView.spec.height, `is`(10))
         assertThat(batteryBarDelegate.barView.state, `is`(OverlayState.ATTACHED))
+    }
+
+    /** A wrong length at first can stay on the screen, so the bar must not wait for the battery broadcast. */
+    @Test
+    fun start_showsTheBarWithItsFinalLengthAndPosition() {
+        `when`(displaySize.calc()).thenReturn(DisplaySize.Result(
+            displayWidth = 1000, roundedCornerRadius = 100, cutoutWidth = 0, isCutoutLeft = false
+        ))
+        `when`(userSettings.getBatteryBarWidth()).thenReturn(10)
+        `when`(userSettings.getBatteryChargeLimit()).thenReturn(100)
+        `when`(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).thenReturn(50)
+        val shown = mutableListOf<WindowManager.LayoutParams>()
+        OverlayWindowManager.setApplicationInstance(object : OverlayWindowManager() {
+            override fun show(view: View, params: WindowManager.LayoutParams) { shown += params }
+            override fun update(view: View, params: WindowManager.LayoutParams) = Unit
+            override fun hide(view: View) = Unit
+        })
+        batteryBarDelegate = BatteryBarDelegate(context, powerManager, batteryManager, OverlayViewManager.getInstance(), displaySize, userSettings)
+        fun startAndGetWindow(showOnStatusBar: Boolean): WindowManager.LayoutParams {
+            `when`(userSettings.showOnStatusBar()).thenReturn(showOnStatusBar)
+            shown.clear()
+            batteryBarDelegate.start()
+            batteryBarDelegate.stop()
+            return shown.single()
+        }
+
+        startAndGetWindow(showOnStatusBar = true).let {
+            assertThat(listOf(it.x, it.width, it.height), `is`(listOf(100, 400, 10)))
+            assertThat(it.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, `is`(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS))
+        }
+        startAndGetWindow(showOnStatusBar = false).let {
+            assertThat(listOf(it.x, it.width, it.height), `is`(listOf(0, 500, 10)))
+            assertThat(it.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, `is`(0))
+        }
     }
 
     @Test

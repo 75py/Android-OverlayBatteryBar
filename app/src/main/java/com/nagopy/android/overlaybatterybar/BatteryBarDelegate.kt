@@ -52,6 +52,9 @@ class BatteryBarDelegate(
             Timber.d("start")
             context.registerReceiver(receiver, intentFilter)
             barView.update(barView.spec.copy(height = userSettings.getBatteryBarWidth())).logFailure("update")
+            // The first battery broadcast comes only after the bar is on the screen. Without a length, Android shows
+            // the bar 320dp long until then, and on Android 8.0 it has stayed like that.
+            updateBatteryLevel()
             barView.show().logFailure("show")
         }
         isStarted = true
