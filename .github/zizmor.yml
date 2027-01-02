@@ -6,6 +6,7 @@ rules:
       - acceptance.yml
       - acceptance-oldest.yml
       - update.yml
+      - break-check.yml
   # merge-guard has to run the rules of main, so that a pull request cannot change them for itself.
   # It never checks out or runs code of the pull request.
   dangerous-triggers:

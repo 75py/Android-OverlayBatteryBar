@@ -493,6 +493,7 @@ class AcceptanceTest {
             tap(field)
             device.executeShellCommand("input text $text")
             if (runCatching { waitForText(field, text, TYPING_TIMEOUT) }.isSuccess) return
+            noteRetry("The level stayed after typing $text")
         }
         tap(field)
         device.executeShellCommand("input text $text")
@@ -580,7 +581,10 @@ class AcceptanceTest {
         if (Build.VERSION.SDK_INT < 33) return // Older Android shows notifications without asking.
         val button = By.pkg(PERMISSIONS).text(Pattern.compile(answer))
         tap(button)
-        if (!device.wait(Until.gone(button), SHORT)) tap(button)
+        if (!device.wait(Until.gone(button), SHORT)) {
+            noteRetry("The question about notifications stayed after a tap on its answer")
+            tap(button)
+        }
         assertTrue("The dialog is still open", device.wait(Until.gone(button), TIMEOUT))
     }
 
@@ -783,6 +787,9 @@ class AcceptanceTest {
         val file = output("%02d-%s.png".format(++shots, step))
         assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
     }
+
+    /** The page with the results shows these lines. What needs a second try here could fail for people too. */
+    private fun noteRetry(what: String) = output("retries.txt").appendText("$what\n")
 
     /** Gradle copies this directory to acceptance/build/outputs. */
     private fun output(name: String): File {
