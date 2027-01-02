@@ -42,7 +42,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Run the acceptance tests
-        uses: 75py/android-acceptance@90760a6dd5506d4420a266303ac5c6c0400625ec # main
+        uses: 75py/android-acceptance@9a04b26ff9caba15a3685a884b92b105b30b5ad2 # main
         with:
           build: |
             name=${FLAVOR^}Acceptance
@@ -80,6 +80,6 @@ jobs:
     concurrency:
       group: acceptance-results-oldest
     steps:
-      - uses: 75py/android-acceptance/publish@90760a6dd5506d4420a266303ac5c6c0400625ec # main
+      - uses: 75py/android-acceptance/publish@9a04b26ff9caba15a3685a884b92b105b30b5ad2 # main
         with:
           name: acceptance-results-oldest
